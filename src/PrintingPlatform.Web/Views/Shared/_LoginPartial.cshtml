@@ -1,0 +1,13 @@
+@if (User.Identity?.IsAuthenticated == true)
+{
+    <a href="/Identity/Account/Manage">Моят профил</a>
+    <form method="post" action="/Identity/Account/Logout">
+        @Html.AntiForgeryToken()
+        <button type="submit">Изход</button>
+    </form>
+}
+else
+{
+    <a href="/Identity/Account/Register">Регистрация</a>
+    <a href="/Identity/Account/Login">Вход</a>
+}

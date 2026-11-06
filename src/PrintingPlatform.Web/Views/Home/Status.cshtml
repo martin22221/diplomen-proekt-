@@ -1,0 +1,18 @@
+@model int
+
+<h1>Грешка @Model</h1>
+
+@if (Model == 404)
+{
+    <p>Страницата не е намерена.</p>
+}
+else if (Model == 403)
+{
+    <p>Нямате достъп до този ресурс.</p>
+}
+else
+{
+    <p>Заявката не може да бъде изпълнена.</p>
+}
+
+<a asp-area="" asp-controller="Home" asp-action="Index">Начална страница</a>

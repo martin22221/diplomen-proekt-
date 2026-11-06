@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintingPlatform.Web", "src\PrintingPlatform.Web\PrintingPlatform.Web.csproj", "{A3DD684B-7C4F-4DE8-A565-85237CACDA35}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PrintingPlatform.Tests", "tests\PrintingPlatform.Tests\PrintingPlatform.Tests.csproj", "{3B122A11-5577-4AE7-88F8-62BD8444F7C0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A3DD684B-7C4F-4DE8-A565-85237CACDA35}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A3DD684B-7C4F-4DE8-A565-85237CACDA35}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A3DD684B-7C4F-4DE8-A565-85237CACDA35}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A3DD684B-7C4F-4DE8-A565-85237CACDA35}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3B122A11-5577-4AE7-88F8-62BD8444F7C0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3B122A11-5577-4AE7-88F8-62BD8444F7C0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3B122A11-5577-4AE7-88F8-62BD8444F7C0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3B122A11-5577-4AE7-88F8-62BD8444F7C0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,68 @@
+[
+  {
+    "path": "/",
+    "expected": 200,
+    "actual": 200,
+    "passed": true
+  },
+  {
+    "path": "/Identity/Account/Register",
+    "expected": 200,
+    "actual": 200,
+    "passed": true
+  },
+  {
+    "path": "/Identity/Account/Login",
+    "expected": 200,
+    "actual": 200,
+    "passed": true
+  },
+  {
+    "path": "/css/site.css",
+    "expected": 200,
+    "actual": 200,
+    "passed": true
+  },
+  {
+    "path": "/missing",
+    "expected": 404,
+    "actual": 404,
+    "passed": true
+  },
+  {
+    "path": "/Admin",
+    "expected": 302,
+    "actual": 302,
+    "passed": true
+  },
+  {
+    "path": "/Requests",
+    "expected": 302,
+    "actual": 302,
+    "passed": true
+  },
+  {
+    "path": "/Quotes",
+    "expected": 302,
+    "actual": 302,
+    "passed": true
+  },
+  {
+    "path": "/Orders",
+    "expected": 302,
+    "actual": 302,
+    "passed": true
+  },
+  {
+    "path": "/Home/AccessDenied",
+    "expected": 403,
+    "actual": 403,
+    "passed": true
+  },
+  {
+    "path": "/Home/Error",
+    "expected": 500,
+    "actual": 500,
+    "passed": true
+  }
+]

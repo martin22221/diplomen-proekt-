@@ -1,0 +1,17 @@
+@model IReadOnlyCollection<PrintingPlatform.Web.ViewModels.Orders.OrderListItemViewModel>
+
+<h1>Моите поръчки</h1>
+
+<p>Етап 1: преглед на записи. Създаването и обработката предстоят.</p>
+
+@if (Model.Count == 0)
+{
+    <p>Няма записи за показване.</p>
+}
+
+@foreach (var item in Model)
+{
+    <article>
+        <p>№ @item.Id — @item.Status</p>
+    </article>
+}

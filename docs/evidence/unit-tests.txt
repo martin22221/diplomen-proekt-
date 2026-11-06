@@ -1,0 +1,9 @@
+  PrintingPlatform.Web -> /workspace/scratch/15b1a38db7cc/12G_Martin_Petkov_Source_Code/src/PrintingPlatform.Web/bin/Release/net10.0/PrintingPlatform.Web.dll
+  PrintingPlatform.Tests -> /workspace/scratch/15b1a38db7cc/12G_Martin_Petkov_Source_Code/tests/PrintingPlatform.Tests/bin/Release/net10.0/PrintingPlatform.Tests.dll
+Test run for /workspace/scratch/15b1a38db7cc/12G_Martin_Petkov_Source_Code/tests/PrintingPlatform.Tests/bin/Release/net10.0/PrintingPlatform.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    17, Skipped:     0, Total:    17, Duration: 10 s - PrintingPlatform.Tests.dll (net10.0)

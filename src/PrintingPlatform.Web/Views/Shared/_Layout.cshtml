@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Платформа за 3D принтиране</title>
+    <link rel="stylesheet" href="~/css/site.css" />
+</head>
+<body>
+    <header>
+        <a asp-area="" asp-controller="Home" asp-action="Index">3D принтиране</a>
+        <nav>
+            <a asp-area="" asp-controller="Services" asp-action="Index">Услуги</a>
+            <a asp-area="" asp-controller="Materials" asp-action="Index">Материали</a>
+            <a asp-area="" asp-controller="Requests" asp-action="Index">Заявки</a>
+            <a asp-area="" asp-controller="Quotes" asp-action="Index">Оферти</a>
+            <a asp-area="" asp-controller="Orders" asp-action="Index">Поръчки</a>
+            <partial name="_LoginPartial" />
+        </nav>
+    </header>
+
+    <main>
+        @RenderBody()
+    </main>
+
+    <footer>
+        Дипломен проект · Етап 1 · Мартин Мартинов Петков · XII Г клас
+    </footer>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
