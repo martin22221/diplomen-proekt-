@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PrintingPlatform.Web.Common;
 using PrintingPlatform.Web.Models;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace PrintingPlatform.Web.Data.Seed;
 

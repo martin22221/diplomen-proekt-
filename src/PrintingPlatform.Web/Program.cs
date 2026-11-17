@@ -41,5 +41,5 @@ if (args.Contains("--seed"))
 app.Run();
 
 public partial class Program
-{   
+{
 }

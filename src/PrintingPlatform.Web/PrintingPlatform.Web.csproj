@@ -18,4 +18,8 @@
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\PrintingPlatform.Data\PrintingPlatform.Data.csproj" />
+    <ProjectReference Include="..\..\PrintingPlatform.Services\PrintingPlatform.Services.csproj" />
+  </ItemGroup>
 </Project>
