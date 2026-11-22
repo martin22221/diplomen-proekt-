@@ -1,3 +1,4 @@
+using System.Data;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using PrintingPlatform.Web.Common;
@@ -11,11 +12,19 @@ public static class DbInitializer
     public static async Task SeedAsync(IServiceProvider services)
     {
         var dbContext = services.GetRequiredService<ApplicationDbContext>();
-        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-
         await dbContext.Database.MigrateAsync();
+        await SeedCatalogAndRolesAsync(services);
+    }
+
+
+    public static async Task SeedCatalogAndRolesAsync(IServiceProvider services)
+    {
+        var dbContext = services.GetRequiredService<ApplicationDbContext>();
+        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         await SeedRolesAsync(roleManager);
         await SeedCatalogAsync(dbContext);
+        await transaction.CommitAsync();
     }
 
     private static async Task SeedRolesAsync(RoleManager<IdentityRole> roleManager)
@@ -46,26 +55,24 @@ public static class DbInitializer
 
     private static async Task SeedCatalogAsync(ApplicationDbContext dbContext)
     {
-        if (!await dbContext.Materials.AnyAsync())
+        foreach (string name in new[] { "PLA", "PETG" })
         {
-            dbContext.Materials.AddRange(
-                new Material
+            if (!await dbContext.Materials.AnyAsync(material => material.Name == name))
+            {
+                dbContext.Materials.Add(new Material
                 {
-                    Name = "PLA",
-                    Description = "Примерен материал за демонстрация."
-                },
-                new Material
-                {
-                    Name = "PETG",
+                    Name = name,
                     Description = "Примерен материал за демонстрация."
                 });
+            }
         }
 
-        if (!await dbContext.PrintServices.AnyAsync())
+        const string serviceName = "FDM принтиране";
+        if (!await dbContext.PrintServices.AnyAsync(service => service.Name == serviceName))
         {
             dbContext.PrintServices.Add(new PrintService
             {
-                Name = "FDM принтиране",
+                Name = serviceName,
                 Description = "Изработка по предоставен 3D модел след преглед и оферта."
             });
         }

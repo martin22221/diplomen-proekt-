@@ -1,39 +1,53 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using PrintingPlatform.Web.Data;
+using PrintingPlatform.Web.Extensions;
+using PrintingPlatform.Web.Services;
 using PrintingPlatform.Web.ViewModels.Quotes;
 
 namespace PrintingPlatform.Web.Controllers;
 
-[Authorize]
-public class QuotesController : Controller
+[Authorize(Policy = AccessPolicies.Customer)]
+public class QuotesController(PrintingRepository repository, PrintingWorkflow workflow) : Controller
 {
-    private readonly ApplicationDbContext _dbContext;
+    private string CustomerId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-    public QuotesController(ApplicationDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var quotes = await repository.QuotesAsync(CustomerId);
+        return View(quotes.Select(item => new QuoteListItemViewModel
+        {
+            Id = item.Id,
+            TotalPrice = item.TotalPrice,
+            Currency = item.Currency
+        }).ToList());
+    }
 
-        // Филтърът ограничава резултатите до записите на влезлия потребител.
-        var items = await _dbContext.Quotes
-            .AsNoTracking()
-            .Where(item => item.PrintRequest.CustomerId == userId)
-            .OrderByDescending(item => item.CreatedAt)
-            .Select(item => new QuoteListItemViewModel
-            {
-                Id = item.Id,
-                TotalPrice = item.TotalPrice,
-                Currency = item.Currency
-            })
-            .ToListAsync();
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var quote = await repository.FindQuoteAsync(id, CustomerId);
+        if (quote is null)
+        {
+            return NotFound();
+        }
 
-        return View(items);
+        ViewBag.CanAccept = workflow.CanAcceptQuote(quote);
+        ViewBag.OrderId = await repository.FindOrderIdByQuoteAsync(id, CustomerId);
+        return View(quote);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Accept(int id)
+    {
+        var result = await workflow.AcceptQuoteAsync(id, CustomerId);
+        return result.Outcome switch
+        {
+            WorkflowOutcome.Succeeded => RedirectToAction("Details", "Orders", new { id = result.Id }),
+            WorkflowOutcome.NotFound => NotFound(),
+            _ => Conflict(result.Error)
+        };
     }
 }

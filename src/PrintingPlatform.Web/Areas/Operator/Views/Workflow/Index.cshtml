@@ -1,0 +1,25 @@
+@model PrintingPlatform.Web.ViewModels.Operator.WorkflowDashboardViewModel
+
+<h1>Работно място на оператора</h1>
+<h2>Заявки</h2>
+@if (Model.Requests.Count == 0)
+{
+    <p>Няма заявки.</p>
+}
+<ul>
+    @foreach (var item in Model.Requests)
+    {
+        <li><a asp-action="RequestDetails" asp-route-id="@item.Id">№ @item.Id · @item.Title</a> — @item.Status</li>
+    }
+</ul>
+<h2>Поръчки</h2>
+@if (Model.Orders.Count == 0)
+{
+    <p>Няма поръчки.</p>
+}
+<ul>
+    @foreach (var item in Model.Orders)
+    {
+        <li><a asp-action="OrderDetails" asp-route-id="@item.Id">Поръчка № @item.Id</a> — @item.Status</li>
+    }
+</ul>

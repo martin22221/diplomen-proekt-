@@ -1,38 +1,32 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using PrintingPlatform.Web.Data;
+using PrintingPlatform.Web.Extensions;
 using PrintingPlatform.Web.ViewModels.Orders;
 
 namespace PrintingPlatform.Web.Controllers;
 
-[Authorize]
-public class OrdersController : Controller
+[Authorize(Policy = AccessPolicies.Customer)]
+public class OrdersController(PrintingRepository repository) : Controller
 {
-    private readonly ApplicationDbContext _dbContext;
+    private string CustomerId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-    public OrdersController(ApplicationDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var orders = await repository.OrdersAsync(CustomerId);
+        return View(orders.Select(item => new OrderListItemViewModel
+        {
+            Id = item.Id,
+            Status = item.Status
+        }).ToList());
+    }
 
-        // Филтърът ограничава резултатите до записите на влезлия потребител.
-        var items = await _dbContext.Orders
-            .AsNoTracking()
-            .Where(item => item.Quote.PrintRequest.CustomerId == userId)
-            .OrderByDescending(item => item.CreatedAt)
-            .Select(item => new OrderListItemViewModel
-            {
-                Id = item.Id,
-                Status = item.Status
-            })
-            .ToListAsync();
-
-        return View(items);
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var order = await repository.FindOrderAsync(id, CustomerId);
+        return order is null ? NotFound() : View(new OrderDetailsViewModel(order, []));
     }
 }

@@ -1,39 +1,74 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using PrintingPlatform.Web.Data;
+using PrintingPlatform.Web.Extensions;
+using PrintingPlatform.Web.Services;
 using PrintingPlatform.Web.ViewModels.Requests;
 
 namespace PrintingPlatform.Web.Controllers;
 
-[Authorize]
-public class RequestsController : Controller
+[Authorize(Policy = AccessPolicies.Customer)]
+public class RequestsController(PrintingRepository repository, PrintingWorkflow workflow) : Controller
 {
-    private readonly ApplicationDbContext _dbContext;
+    private string CustomerId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-    public RequestsController(ApplicationDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        string? userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        var requests = await repository.RequestsAsync(CustomerId);
+        return View(requests.Select(item => new PrintRequestListItemViewModel
+        {
+            Id = item.Id,
+            Title = item.Title,
+            Status = item.Status
+        }).ToList());
+    }
 
-        // Филтърът ограничава резултатите до записите на влезлия потребител.
-        var items = await _dbContext.PrintRequests
-            .AsNoTracking()
-            .Where(item => item.CustomerId == userId)
-            .OrderByDescending(item => item.CreatedAt)
-            .Select(item => new PrintRequestListItemViewModel
+    [HttpGet]
+    public async Task<IActionResult> Details(int id)
+    {
+        var request = await repository.FindRequestAsync(id, CustomerId);
+        return request is null ? NotFound() : View(request);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Create()
+    {
+        var model = new NewRequestViewModel();
+        await LoadOptionsAsync(model);
+        return View(model);
+    }
+
+    [HttpPost]
+    [RequestSizeLimit(ModelFileStorage.MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = ModelFileStorage.MaxRequestBytes)]
+    public async Task<IActionResult> Create(NewRequestViewModel model, CancellationToken cancellationToken)
+    {
+        if (ModelState.IsValid && model.ModelFile is not null)
+        {
+            await using var stream = model.ModelFile.OpenReadStream();
+            var result = await workflow.SubmitAsync(CustomerId,
+                new RequestDraft(model.Title, model.MaterialId, model.ServiceId, model.Quantity, model.Color, model.Notes),
+                model.ModelFile.FileName, stream, cancellationToken);
+            if (result.Outcome == WorkflowOutcome.Succeeded)
             {
-                Id = item.Id,
-                Title = item.Title,
-                Status = item.Status
-            })
-            .ToListAsync();
+                return RedirectToAction(nameof(Details), new { id = result.Id });
+            }
 
-        return View(items);
+            ModelState.AddModelError(string.Empty, result.Error!);
+        }
+
+        await LoadOptionsAsync(model);
+        return View(model);
+    }
+
+    private async Task LoadOptionsAsync(NewRequestViewModel model)
+    {
+        model.Materials = (await repository.MaterialsAsync(activeOnly: true))
+            .Select(material => new SelectListItem(material.Name, material.Id.ToString())).ToList();
+        model.Services = (await repository.ServicesAsync(activeOnly: true))
+            .Select(service => new SelectListItem(service.Name, service.Id.ToString())).ToList();
     }
 }

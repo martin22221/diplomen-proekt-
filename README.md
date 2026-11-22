@@ -4,42 +4,48 @@
 
 ## Предназначение
 
-Платформа за едно студио: клиентска заявка с модел → оферта от оператор → приемане → поръчка и проследяване. Текущият пакет е начална структура за етап 1, а не завършена услуга.
+Платформа за едно студио с клиентски заявки, оферти, поръчки и проследяване на изработката. [Статусът на етап 2](docs/Stage2_Status_BG.md) съдържа проверките и сценария за демонстрация.
 
 ## Технологии
 
-C#, .NET 10, ASP.NET Core MVC/Razor, Identity, EF Core, MS SQL Server, xUnit, GitHub Actions. Пакетите са с изрични версии за възпроизводимост; преди реално внедряване се проверяват и обновяват поддържаните security patches.
+C#, .NET 10, ASP.NET Core MVC/Razor, Identity, EF Core, MS SQL Server, xUnit, GitHub Actions. Пакетите са с фиксирани версии за възпроизводимост.
 
 ## Предпоставки
 
-.NET 10 SDK, Git, MS SQL Server или SQL Server Express LocalDB на Windows. Не използвайте SQLite като доказателство за изисквания SQL Server. За начално локално стартиране на Windows е подходящ LocalDB. Стартирайте от корена на проекта.
+.NET 10 SDK, Git и SQL Server. На Windows може да използвате SQL Server Express LocalDB. Изпълнете командите от корена на проекта.
 
 ```powershell
 dotnet --version
 dotnet tool restore
 dotnet restore PrintingPlatform.sln
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:DOTNET_ENVIRONMENT = 'Development'
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=(localdb)\MSSQLLocalDB;Database=PrintingPlatform;Trusted_Connection=True;MultipleActiveResultSets=true" --project src/PrintingPlatform.Web
-dotnet ef database update --project src/PrintingPlatform.Web
-dotnet run --project src/PrintingPlatform.Web -- --seed
+dotnet run --no-launch-profile --project src/PrintingPlatform.Web -- --seed
 dotnet dev-certs https --trust
-dotnet run --project src/PrintingPlatform.Web -- --urls https://localhost:7140
+dotnet run --no-launch-profile --project src/PrintingPlatform.Web -- --urls https://localhost:7140
 ```
 
-Отворете https://localhost:7140. При локален SQL Server с потребител и парола задайте собствена връзка в User Secrets; не я записвайте в Git. В production използвайте ConnectionStrings__DefaultConnection като environment variable. Програмата прекъсва с ясно съобщение, ако връзката липсва. Няма автоматично създаване на база при нормален старт; миграциите и seed са изрични операции.
+Отворете `https://localhost:7140`. За SQL Server с автентикация задайте връзката в User Secrets или в променливата `ConnectionStrings__DefaultConnection`. При нормално стартиране приложението не прилага миграции и не добавя начални записи.
 
-InitialCreate миграцията и SQL скриптът са включени. Използвайте EF командата за прилагането ѝ; не изпълнявайте отделно SQL скрипта върху вече мигрирана база. Статусът на проверките е в docs/Verification.md.
+`--seed` прилага миграциите, добавя липсващите начални материали, услуга и роли и запазва текущите записи и тяхната активност. За прилагане само на миграциите използвайте следната команда.
 
-## Налична начална функционалност
+```powershell
+dotnet ef database update --project PrintingPlatform.Data --startup-project src/PrintingPlatform.Web
+```
 
-Начална страница; четене на услуги и материали; Identity регистрация/вход; защитени списъци със собствени заявки, оферти и поръчки; административна начална област; грешки 404, 403 и 500; модел на данни и роли; правила за жизнения цикъл с unit тестове. Стандартната регистрация създава обикновен профил; клиентските действия изискват вход, а не привилегирована роля.
+`database/InitialCreate.sql` е справочен скрипт за същата миграция. Прилагайте схемата чрез EF.
 
-## Планирано
+## Функционалност
 
-Create/Details форми и отделни view models; качване и проверка на 3D модели; операторска обработка; приемане на оферта в транзакция; промяна на статус с история; административен CRUD; тестове за достъп, SQL Server интеграция и сигурност; 3D визуализация.
+- Клиентът се регистрира, подава заявка с материал, услуга, количество и STL файл, приема оферта и вижда историята на поръчката.
+- Операторът преглежда заявките, изтегля моделите, изпраща оферта и променя статуса на поръчката.
+- Администраторът добавя, редактира и деактивира материали и услуги. Съществуващите заявки запазват връзките си към тях.
+- Моделите са ASCII или binary STL до 20 MiB. По подразбиране се съхраняват в `uploads` под корена на Web, извън `wwwroot`. Задайте `ModelStorage__Path` за отделна постоянна директория и архивирайте файловете заедно с базата.
 
 ## Структура
 
-Всеки entity е в собствен файл в Models. ViewModels са групирани по екран. Контролерите са с обикновени конструктори и разписани EF Core заявки. Правилата на поръчките са в Services, а интерфейсът им е в Services/Interfaces. Връзките и ограниченията на базата са в Data/Configurations, началните данни са в Data/Seed. Program.cs показва последователността на стартиране, а Extensions съдържа регистрациите на зависимости.
+Решението съдържа `PrintingPlatform.Web` за HTTP и интерфейса, `PrintingPlatform.Services` за бизнес правилата, `PrintingPlatform.Data` за моделите, хранилищата и миграциите и `PrintingPlatform.Tests` за проверките.
 
 Подробна карта на папките, обяснение на потока и ред за изучаване: **docs/Project_Structure_BG.md**.
 
@@ -47,20 +53,28 @@ Create/Details форми и отделни view models; качване и пр�
 
 ```powershell
 dotnet build PrintingPlatform.sln --configuration Release
-dotnet test PrintingPlatform.sln --configuration Release --collect:"XPlat Code Coverage"
+dotnet test PrintingPlatform.sln --configuration Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults/Stage2-SQLite
 ```
 
-Тестовете в пакета проверяват ограничена бизнес логика. Не доказват 65% покритие на бъдещото приложение. CI трябва да бъде изпълнен в реалното GitHub хранилище; публикуването на artifact не е deployment.
+По подразбиране MVC интеграционните тестове използват временна SQLite база. За проверка на миграцията, транзакциите и едновременното приемане върху SQL Server изпълнете същия набор с `PRINTINGPLATFORM_TEST_SQL_SERVER`. Тестовете създават собствена база с уникално име и я оставят за преглед. Използвайте локален или отделен тестов сървър с право за създаване на база.
+
+```powershell
+$env:PRINTINGPLATFORM_TEST_SQL_SERVER = 'Server=(localdb)\MSSQLLocalDB;Integrated Security=True;Connect Timeout=15'
+dotnet test PrintingPlatform.sln --configuration Release --no-build --collect:"XPlat Code Coverage" --results-directory TestResults/Stage2-SqlServer
+```
 
 ## Потребители и роли
 
-Seed създава ролите Customer, Operator, Administrator и примерните услуги/материали. Не създава профили и не съдържа пароли. Регистрирайте локален тестов профил през Identity. За етап 1 клиентските списъци са достъпни за всеки влязъл профил, а администрацията само за Administrator. Начално присвояване на административна роля и операторска реализация предстоят. Не променяйте публичната регистрация така, че клиентът да избира привилегирована роля.
+Публичната регистрация присвоява `Customer`. Старите клиентски профили без роля запазват достъпа до собствените си записи. Работните екрани изискват `Operator` или `Administrator` според функцията.
+
+В Development `--seed-demo` създава по един профил за всяка роля. Задайте `DemoUsers:CustomerPassword`, `DemoUsers:OperatorPassword` и `DemoUsers:AdministratorPassword` чрез User Secrets или съответните променливи с `__`. Повторното зареждане запазва съществуващите пароли. [Стъпките за демонстрация](docs/Stage2_Status_BG.md) съдържат точните команди и адреси.
 
 ## Документация и статус
 
-Концепция: docs/Stage1_Analysis_BG.md. Увод: docs/Introduction_BG.md. Технически модел: docs/Architecture.md. Проверки: docs/Verification.md. Предаване: docs/Submission_Checklist.md.
+- [Увод](docs/Introduction_BG.md), [архитектура и данни](docs/Architecture.md) и [структура на кода](docs/Project_Structure_BG.md).
+- [Анализ за етап 1](docs/Stage1_Analysis_BG.md) и [статус и демонстрация за етап 2](docs/Stage2_Status_BG.md).
 
-Хранилище за проекта: https://github.com/martin22221/diplomen-proekt- . Качването на текущия код и предоставянето на достъп до документацията предстоят. След качване може да се използва постоянен линк към документацията в GitHub, ако консултантът приема този формат; за коментиране на училищния шаблон е подходящо отделно споделено копие.
+[Хранилище на проекта](https://github.com/martin22221/diplomen-proekt-).
 
 ## Отваряне във Visual Studio
 
@@ -72,4 +86,4 @@ Seed създава ролите Customer, Operator, Administrator и приме
 4. Изберете PrintingPlatform.Web като Startup Project.
 5. Следвайте настройките за SQL Server и User Secrets по-горе.
 
-Проектът използва .NET 10. За работа в IDE е необходим Visual Studio 2026 18.0 или по-нов с ASP.NET and web development и .NET 10 SDK. Visual Studio 2022 не е подходящ за тази целева версия. Името PrintingPlatform е техническо име на solution и namespaces; официалната тема е изписана в началото. Форматите за 3D файловете ще се уточнят преди реализиране на качването.
+За работа в IDE използвайте Visual Studio 2026 с ASP.NET and web development и .NET 10 SDK.

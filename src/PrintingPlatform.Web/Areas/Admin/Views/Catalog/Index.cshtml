@@ -1,0 +1,18 @@
+@using PrintingPlatform.Web.Services
+@model PrintingPlatform.Web.ViewModels.Admin.CatalogListViewModel
+
+<h1>@(Model.Kind == CatalogKind.Material ? "Управление на материали" : "Управление на услуги")</h1>
+<p><a asp-action="Edit" asp-route-kind="@Model.Kind">Добави запис</a></p>
+@if (Model.Items.Count == 0)
+{
+    <p>Няма записи.</p>
+}
+<ul>
+    @foreach (var item in Model.Items)
+    {
+        <li>
+            <a asp-action="Edit" asp-route-kind="@Model.Kind" asp-route-id="@item.Id">@item.Name</a>
+            · @(item.IsActive ? "Активен" : "Неактивен")
+        </li>
+    }
+</ul>

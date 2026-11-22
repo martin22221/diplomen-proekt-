@@ -1,0 +1,26 @@
+@model PrintingPlatform.Web.ViewModels.Requests.NewRequestViewModel
+
+<h1>Нова заявка</h1>
+<form asp-action="Create" method="post" enctype="multipart/form-data">
+    <div asp-validation-summary="All"></div>
+    <label asp-for="Title"></label>
+    <input asp-for="Title" required maxlength="120" />
+    <label asp-for="ServiceId"></label>
+    <select asp-for="ServiceId" asp-items="Model.Services" required>
+        <option value="">Изберете услуга</option>
+    </select>
+    <label asp-for="MaterialId"></label>
+    <select asp-for="MaterialId" asp-items="Model.Materials" required>
+        <option value="">Изберете материал</option>
+    </select>
+    <label asp-for="Quantity"></label>
+    <input asp-for="Quantity" type="number" min="1" max="1000" required />
+    <label asp-for="Color"></label>
+    <input asp-for="Color" required maxlength="40" />
+    <label asp-for="Notes"></label>
+    <textarea asp-for="Notes" maxlength="2000"></textarea>
+    <label asp-for="ModelFile"></label>
+    <input asp-for="ModelFile" type="file" accept=".stl" required aria-describedby="model-file-help" />
+    <p id="model-file-help">ASCII или binary STL, до 20 MB.</p>
+    <button type="submit">Подай заявка</button>
+</form>

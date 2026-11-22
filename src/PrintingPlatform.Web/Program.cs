@@ -1,3 +1,4 @@
+using PrintingPlatform.Web.Common;
 using PrintingPlatform.Web.Data.Seed;
 using PrintingPlatform.Web.Extensions;
 
@@ -31,10 +32,37 @@ app.MapControllerRoute(
 app.MapRazorPages();
 
 
-if (args.Contains("--seed"))
+bool seedDemo = args.Contains("--seed-demo");
+if (args.Contains("--seed") || seedDemo)
 {
+    if (seedDemo && !app.Environment.IsDevelopment())
+    {
+        throw new InvalidOperationException("--seed-demo е достъпно само в Development.");
+    }
+
+    var demoAccounts = seedDemo
+        ? new[] { RoleNames.Customer, RoleNames.Operator, RoleNames.Administrator }
+            .Select(role =>
+            {
+                string key = $"DemoUsers:{role}Password";
+                string? password = app.Configuration[key];
+                if (string.IsNullOrWhiteSpace(password))
+                {
+                    throw new InvalidOperationException($"Липсва настройката {key}.");
+                }
+
+                return (Email: DemoAccounts.Email(role), Role: role, Password: password);
+            })
+            .ToArray()
+        : [];
+
     using var scope = app.Services.CreateScope();
     await DbInitializer.SeedAsync(scope.ServiceProvider);
+    if (seedDemo)
+    {
+        await DemoUserInitializer.SeedAsync(scope.ServiceProvider, demoAccounts);
+    }
+
     return;
 }
 

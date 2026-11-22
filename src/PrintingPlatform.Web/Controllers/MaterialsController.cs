@@ -1,32 +1,19 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using PrintingPlatform.Web.Data;
 using PrintingPlatform.Web.ViewModels.Materials;
 
 namespace PrintingPlatform.Web.Controllers;
 
-public class MaterialsController : Controller
+public class MaterialsController(PrintingRepository repository) : Controller
 {
-    private readonly ApplicationDbContext _dbContext;
-
-    public MaterialsController(ApplicationDbContext dbContext)
-    {
-        _dbContext = dbContext;
-    }
-
+    [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var items = await _dbContext.Materials
-            .AsNoTracking()
-            .Where(item => item.IsActive)
-            .OrderBy(item => item.Name)
-            .Select(item => new MaterialListItemViewModel
+        var items = await repository.MaterialsAsync(activeOnly: true);
+        return View(items.Select(item => new MaterialListItemViewModel
             {
                 Name = item.Name,
                 Description = item.Description
-            })
-            .ToListAsync();
-
-        return View(items);
+            }).ToList());
     }
 }

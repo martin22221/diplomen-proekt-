@@ -1,0 +1,33 @@
+@page
+@model PrintingPlatform.Web.Areas.Identity.Pages.Account.RegisterModel
+
+<section class="auth-panel">
+    <h1>Регистрация</h1>
+    <form method="post">
+        <div asp-validation-summary="ModelOnly" role="alert"></div>
+        <input asp-for="ReturnUrl" type="hidden" />
+
+        <div class="auth-field">
+            <label asp-for="Input.Email"></label>
+            <input asp-for="Input.Email" autocomplete="username" required />
+            <span asp-validation-for="Input.Email"></span>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="Input.Password"></label>
+            <input asp-for="Input.Password" autocomplete="new-password" required />
+            <span asp-validation-for="Input.Password"></span>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="Input.ConfirmPassword"></label>
+            <input asp-for="Input.ConfirmPassword" autocomplete="new-password" required />
+            <span asp-validation-for="Input.ConfirmPassword"></span>
+        </div>
+
+        <button type="submit">Създай профил</button>
+    </form>
+    <div class="auth-links">
+        <a asp-page="./Login" asp-route-returnUrl="@Model.ReturnUrl">Вход в съществуващ профил</a>
+    </div>
+</section>

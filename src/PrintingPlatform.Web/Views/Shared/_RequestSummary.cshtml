@@ -1,0 +1,18 @@
+@model PrintingPlatform.Web.Models.PrintRequest
+
+<h2>@Model.Title</h2>
+<dl>
+    <dt>Материал</dt><dd>@Model.Material.Name</dd>
+    <dt>Услуга</dt><dd>@Model.PrintService.Name</dd>
+    <dt>Количество</dt><dd>@Model.Quantity</dd>
+    <dt>Цвят</dt><dd>@Model.Color</dd>
+    <dt>Статус</dt><dd>@Model.Status</dd>
+    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+    {
+        <dt>Бележки</dt><dd>@Model.Notes</dd>
+    }
+</dl>
+@foreach (var file in Model.Files)
+{
+    <p><a asp-area="" asp-controller="ModelFiles" asp-action="Download" asp-route-id="@file.Id">@file.OriginalName</a></p>
+}

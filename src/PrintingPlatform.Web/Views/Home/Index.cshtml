@@ -8,7 +8,11 @@
     <li>Приемане и проследяване на изработката.</li>
 </ol>
 
-<p>
-    Това е начална структура. Подаването на файлове, приемането на оферти
-    и обработката на поръчки са планирани за следващите етапи.
-</p>
+@if (PrintingPlatform.Web.Extensions.AccessPolicies.IsCustomer(User))
+{
+    <p><a asp-controller="Requests" asp-action="Create">Подай заявка за 3D принтиране</a></p>
+}
+else if (User.Identity?.IsAuthenticated != true)
+{
+    <p><a href="/Identity/Account/Register">Създай профил</a>, за да подадеш заявка.</p>
+}

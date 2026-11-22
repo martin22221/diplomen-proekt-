@@ -1,0 +1,25 @@
+@model PrintingPlatform.Web.ViewModels.Operator.OperatorRequestViewModel
+
+<h1>Заявка № @Model.Request.Id</h1>
+<partial name="/Views/Shared/_RequestSummary.cshtml" model="Model.Request" />
+@if (TempData["Notice"] is string notice)
+{
+    <p role="status">@notice</p>
+}
+<div asp-validation-summary="All"></div>
+@if (Model.CanQuote)
+{
+    <h2>Нова оферта</h2>
+    <form asp-action="Quote" asp-route-id="@Model.Request.Id" method="post">
+        <label asp-for="Offer.TotalPrice"></label>
+        <input asp-for="Offer.TotalPrice" inputmode="decimal" required />
+        <label asp-for="Offer.ProductionDays"></label>
+        <input asp-for="Offer.ProductionDays" type="number" min="1" max="365" required />
+        <label asp-for="Offer.ValidForDays"></label>
+        <input asp-for="Offer.ValidForDays" type="number" min="1" max="365" required />
+        <label asp-for="Offer.Notes"></label>
+        <textarea asp-for="Offer.Notes" maxlength="2000"></textarea>
+        <button type="submit">Изпрати офертата</button>
+    </form>
+}
+<p><a asp-action="Index">Към работното място</a></p>

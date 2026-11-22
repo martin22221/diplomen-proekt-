@@ -1,0 +1,5 @@
+@model PrintingPlatform.Web.Models.PrintRequest
+
+<h1>Заявка № @Model.Id</h1>
+<partial name="_RequestSummary" model="Model" />
+<p><a asp-action="Index">Към моите заявки</a></p>

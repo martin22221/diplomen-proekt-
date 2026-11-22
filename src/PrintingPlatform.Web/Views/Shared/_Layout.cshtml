@@ -1,3 +1,5 @@
+@using PrintingPlatform.Web.Common
+@using PrintingPlatform.Web.Extensions
 <!DOCTYPE html>
 <html lang="bg">
 <head>
@@ -12,9 +14,20 @@
         <nav>
             <a asp-area="" asp-controller="Services" asp-action="Index">Услуги</a>
             <a asp-area="" asp-controller="Materials" asp-action="Index">Материали</a>
-            <a asp-area="" asp-controller="Requests" asp-action="Index">Заявки</a>
-            <a asp-area="" asp-controller="Quotes" asp-action="Index">Оферти</a>
-            <a asp-area="" asp-controller="Orders" asp-action="Index">Поръчки</a>
+            @if (AccessPolicies.IsCustomer(User))
+            {
+                <a asp-area="" asp-controller="Requests" asp-action="Index">Заявки</a>
+                <a asp-area="" asp-controller="Quotes" asp-action="Index">Оферти</a>
+                <a asp-area="" asp-controller="Orders" asp-action="Index">Поръчки</a>
+            }
+            @if (User.IsInRole(RoleNames.Operator))
+            {
+                <a asp-area="Operator" asp-controller="Workflow" asp-action="Index">Оператор</a>
+            }
+            @if (User.IsInRole(RoleNames.Administrator))
+            {
+                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Администрация</a>
+            }
             <partial name="_LoginPartial" />
         </nav>
     </header>
@@ -24,7 +37,7 @@
     </main>
 
     <footer>
-        Дипломен проект · Етап 1 · Мартин Мартинов Петков · XII Г клас
+        Дипломен проект · Етап 2 · Мартин Мартинов Петков · XII Г клас
     </footer>
 
     @await RenderSectionAsync("Scripts", required: false)

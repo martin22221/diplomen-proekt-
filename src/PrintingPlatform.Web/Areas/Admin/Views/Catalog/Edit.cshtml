@@ -1,0 +1,15 @@
+@using PrintingPlatform.Web.Services
+@model PrintingPlatform.Web.ViewModels.Admin.CatalogForm
+
+<h1>@(Model.Id.HasValue ? "Редактирай запис" : "Добави запис")</h1>
+<form asp-action="Edit" asp-route-kind="@Model.Kind" asp-route-id="@Model.Id" method="post">
+    <div asp-validation-summary="All"></div>
+    <label asp-for="Name"></label>
+    <input asp-for="Name" required maxlength="@(Model.Kind == CatalogKind.Material ? 80 : 100)" />
+    <label asp-for="Description"></label>
+    <textarea asp-for="Description" maxlength="@(Model.Kind == CatalogKind.Material ? 1000 : 2000)"></textarea>
+    <label asp-for="IsActive"><input asp-for="IsActive" /> Активен запис</label>
+    <p>Деактивираните записи остават видими в съществуващите заявки и поръчки.</p>
+    <button type="submit">Запази</button>
+</form>
+<p><a asp-action="Index" asp-route-kind="@Model.Kind">Към каталога</a></p>

@@ -1,0 +1,28 @@
+@model PrintingPlatform.Web.ViewModels.Orders.OrderDetailsViewModel
+
+<h1>Поръчка № @Model.Order.Id</h1>
+<p>@Model.Order.Quote.PrintRequest.Title</p>
+<p>Договорена цена: @Model.Order.AgreedTotal.ToString("0.00") @Model.Order.Currency</p>
+<p>Текущ статус: <strong>@Model.Order.Status</strong></p>
+
+@if (Model.NextStatuses.Count > 0)
+{
+    <form asp-area="Operator" asp-controller="Workflow" asp-action="ChangeStatus" asp-route-id="@Model.Order.Id" method="post">
+        <label for="nextStatus">Следващ статус</label>
+        <select id="nextStatus" name="nextStatus" required>
+            @foreach (var status in Model.NextStatuses)
+            {
+                <option value="@status">@status</option>
+            }
+        </select>
+        <button type="submit">Промени статуса</button>
+    </form>
+}
+
+<h2>История на статусите</h2>
+<ol>
+    @foreach (var entry in Model.Order.History.OrderBy(item => item.ChangedAt).ThenBy(item => item.Id))
+    {
+        <li>@entry.Status — @entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</li>
+    }
+</ol>

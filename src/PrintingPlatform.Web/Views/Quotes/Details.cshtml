@@ -1,0 +1,27 @@
+@model PrintingPlatform.Web.Models.Quote
+
+<h1>Оферта № @Model.Id</h1>
+<dl>
+    <dt>Заявка</dt><dd><a asp-controller="Requests" asp-action="Details" asp-route-id="@Model.PrintRequestId">@Model.PrintRequest.Title</a></dd>
+    <dt>Цена</dt><dd>@Model.TotalPrice.ToString("0.00") @Model.Currency</dd>
+    <dt>Срок за изработка</dt><dd>@Model.ProductionDays дни</dd>
+    <dt>Валидна до</dt><dd>@Model.ValidUntil.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</dd>
+    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+    {
+        <dt>Бележки</dt><dd>@Model.Notes</dd>
+    }
+</dl>
+@if (ViewBag.OrderId is int orderId)
+{
+    <p><a asp-controller="Orders" asp-action="Details" asp-route-id="@orderId">Виж поръчката</a></p>
+}
+else if (ViewBag.CanAccept is true)
+{
+    <form asp-action="Accept" asp-route-id="@Model.Id" method="post">
+        <button type="submit">Приеми офертата</button>
+    </form>
+}
+else
+{
+    <p>Офертата вече не може да бъде приета.</p>
+}
