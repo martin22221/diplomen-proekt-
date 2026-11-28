@@ -286,6 +286,26 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         Assert.False(await app.QueryAsync(db => db.PrintRequests.AnyAsync(item => item.Title == title + "-disabled")));
     }
 
+    [Fact]
+    public async Task AdminEditWithoutCatalogKindDoesNotModifyMaterial()
+    {
+        using var admin = await app.LoginAsync(RoleNames.Administrator);
+        string materialName = $"Material-{Guid.NewGuid():N}";
+        await SaveCatalogAsync(admin, "Material", null, materialName, true);
+        int materialId = await app.QueryAsync(db => db.Materials.Where(item => item.Name == materialName)
+            .Select(item => item.Id).SingleAsync());
+
+        string route = $"/Admin/Catalog/Edit/{materialId}";
+        string token = await WorkflowApplication.GetTokenAsync(admin, route + "?kind=Material");
+        using var response = await WorkflowApplication.PostAsync(admin, route, token,
+            ("Name", materialName + "-changed"), ("IsActive", "true"));
+
+        Assert.Equal(materialName, await app.QueryAsync(db => db.Materials.Where(item => item.Id == materialId)
+            .Select(item => item.Name).SingleAsync()));
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        await AssertStatusAsync(admin, route, HttpStatusCode.BadRequest);
+    }
+
     private async Task<PrintRequest> CreateRequestAsync(HttpClient client)
     {
         var (materialId, serviceId) = await ActiveCatalogAsync();

@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using PrintingPlatform.Web.Common;
 using PrintingPlatform.Web.Services;
 using PrintingPlatform.Web.ViewModels.Admin;
@@ -22,17 +23,17 @@ public sealed class CatalogController(CatalogEditor catalog) : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Edit(CatalogKind kind, int? id)
+    public async Task<IActionResult> Edit([FromQuery] CatalogKind? kind, int? id)
     {
-        if (!ModelState.IsValid || !Enum.IsDefined(kind))
+        if (!ModelState.IsValid || kind is not { } catalogKind || !Enum.IsDefined(catalogKind))
         {
             return BadRequest();
         }
 
-        var form = new CatalogForm { Kind = kind, Id = id };
+        var form = new CatalogForm { Kind = catalogKind, Id = id };
         if (id.HasValue)
         {
-            var item = await catalog.FindAsync(kind, id.Value);
+            var item = await catalog.FindAsync(catalogKind, id.Value);
             if (item is null)
             {
                 return NotFound();
@@ -47,25 +48,25 @@ public sealed class CatalogController(CatalogEditor catalog) : Controller
     }
 
     [HttpPost]
-    public async Task<IActionResult> Edit([FromQuery] CatalogKind kind, [FromRoute] int? id, CatalogForm form)
+    public async Task<IActionResult> Edit([FromQuery] CatalogKind? kind, [FromRoute] int? id, CatalogForm form)
     {
-        if (!Enum.IsDefined(kind) || ModelState.GetFieldValidationState("kind") == Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid ||
-            ModelState.GetFieldValidationState("id") == Microsoft.AspNetCore.Mvc.ModelBinding.ModelValidationState.Invalid)
+        if (kind is not { } catalogKind || !Enum.IsDefined(catalogKind) ||
+            ModelState.GetFieldValidationState(nameof(id)) == ModelValidationState.Invalid)
         {
             return BadRequest();
         }
 
-        form.Kind = kind;
+        form.Kind = catalogKind;
         form.Id = id;
         if (!ModelState.IsValid)
         {
             return View(form);
         }
 
-        var result = await catalog.SaveAsync(kind, id, form.Name, form.Description, form.IsActive);
+        var result = await catalog.SaveAsync(catalogKind, id, form.Name, form.Description, form.IsActive);
         if (result.Outcome == WorkflowOutcome.Succeeded)
         {
-            return RedirectToAction(nameof(Index), new { kind });
+            return RedirectToAction(nameof(Index), new { kind = catalogKind });
         }
 
         if (result.Outcome == WorkflowOutcome.NotFound)
