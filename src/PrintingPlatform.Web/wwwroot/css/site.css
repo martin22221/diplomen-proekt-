@@ -134,3 +134,33 @@ main form button {
 .auth-panel .field-validation-valid {
     display: none;
 }
+
+.stl-preview {
+    max-width: 44rem;
+    margin-block: 1.5rem;
+}
+
+.stl-preview canvas {
+    display: block;
+    width: 100%;
+    height: clamp(16rem, 50vw, 25rem);
+    border-radius: 8px;
+    background: #142333;
+    cursor: grab;
+    touch-action: none;
+}
+
+.stl-preview canvas:active {
+    cursor: grabbing;
+}
+
+.stl-preview canvas:focus-visible {
+    outline: 2px solid #1753a0;
+    outline-offset: 3px;
+}
+
+.stl-preview-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}

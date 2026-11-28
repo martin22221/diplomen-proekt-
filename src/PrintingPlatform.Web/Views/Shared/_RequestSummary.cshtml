@@ -14,5 +14,23 @@
 </dl>
 @foreach (var file in Model.Files)
 {
-    <p><a asp-area="" asp-controller="ModelFiles" asp-action="Download" asp-route-id="@file.Id">@file.OriginalName</a></p>
+    <section class="stl-preview" data-stl-preview aria-labelledby="stl-title-@file.Id">
+        <h3 id="stl-title-@file.Id">3D преглед на STL модела</h3>
+        <p>Изтегляне: <a data-stl-download asp-area="" asp-controller="ModelFiles" asp-action="Download" asp-route-id="@file.Id">@file.OriginalName</a></p>
+        <p data-stl-status role="status"></p>
+        <noscript><p>За 3D преглед включете JavaScript в браузъра.</p></noscript>
+        <div data-stl-viewer hidden>
+            <canvas tabindex="0" aria-label="STL модел: @file.OriginalName" aria-describedby="stl-help-@file.Id"></canvas>
+            <p id="stl-help-@file.Id">Въртете с плъзгане или със стрелките на клавиатурата. За мащаб използвайте колелцето или бутоните.</p>
+            <div class="stl-preview-controls">
+                <button type="button" data-stl-zoom="in">Приближи</button>
+                <button type="button" data-stl-zoom="out">Отдалечи</button>
+                <button type="button" data-stl-reset>Начален изглед</button>
+            </div>
+        </div>
+    </section>
+}
+@if (Model.Files.Count > 0)
+{
+    <script type="module" src="~/js/stl-preview.js" asp-append-version="true"></script>
 }

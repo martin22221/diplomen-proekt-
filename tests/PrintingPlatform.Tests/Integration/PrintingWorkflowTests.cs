@@ -62,10 +62,22 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         Assert.Equal(2, request.Quantity);
         var file = Assert.Single(request.Files);
         Assert.Equal("triangle.stl", file.OriginalName);
-        using var download = await staff.GetAsync($"/ModelFiles/Download/{file.Id}");
-        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
-        Assert.Equal("application/octet-stream", download.Content.Headers.ContentType?.MediaType);
-        Assert.Equal(Triangle, await download.Content.ReadAsByteArrayAsync());
+        string downloadPath = $"/ModelFiles/Download/{file.Id}";
+        foreach (var (client, detailsUrl) in new[]
+        {
+            (customer, $"/Requests/Details/{request.Id}"),
+            (staff, $"/Operator/Workflow/RequestDetails/{request.Id}")
+        })
+        {
+            string requestDetails = await client.GetStringAsync(detailsUrl);
+            Assert.Contains("data-stl-preview", requestDetails);
+            Assert.Contains($"href=\"{downloadPath}\"", requestDetails);
+            Assert.Contains("src=\"/js/stl-preview.js", requestDetails);
+            using var download = await client.GetAsync(downloadPath);
+            Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+            Assert.Equal("application/octet-stream", download.Content.Headers.ContentType?.MediaType);
+            Assert.Equal(Triangle, await download.Content.ReadAsByteArrayAsync());
+        }
         await AssertStatusAsync(customer, $"/uploads/{file.StorageKey}.stl", HttpStatusCode.NotFound);
 
         var quote = await SendQuoteAsync(staff, request.Id);
@@ -120,14 +132,16 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         var request = await CreateRequestAsync(recordOwner);
         var quote = await SendQuoteAsync(staff, request.Id);
 
+        string downloadPath = $"/ModelFiles/Download/{Assert.Single(request.Files).Id}";
         await AssertRedirectAsync(anonymous, "/Requests/Create", "/Identity/Account/Login");
+        await AssertRedirectAsync(anonymous, downloadPath, "/Identity/Account/Login");
         await AssertRedirectAsync(customer, "/Operator/Workflow", "/Home/AccessDenied");
         await AssertRedirectAsync(staff, "/Requests/Create", "/Home/AccessDenied");
         await AssertRedirectAsync(staff, "/Admin/Catalog?kind=Material", "/Home/AccessDenied");
-        await AssertRedirectAsync(admin, $"/ModelFiles/Download/{Assert.Single(request.Files).Id}", "/Home/AccessDenied");
+        await AssertRedirectAsync(admin, downloadPath, "/Home/AccessDenied");
         await AssertStatusAsync(customer, $"/Requests/Details/{request.Id}", HttpStatusCode.NotFound);
         await AssertStatusAsync(customer, $"/Quotes/Details/{quote.Id}", HttpStatusCode.NotFound);
-        await AssertStatusAsync(customer, $"/ModelFiles/Download/{Assert.Single(request.Files).Id}", HttpStatusCode.NotFound);
+        await AssertStatusAsync(customer, downloadPath, HttpStatusCode.NotFound);
         Assert.DoesNotContain(request.Title, await customer.GetStringAsync("/Requests"));
 
         var customerToken = await WorkflowApplication.GetTokenAsync(customer, "/Requests/Create");
