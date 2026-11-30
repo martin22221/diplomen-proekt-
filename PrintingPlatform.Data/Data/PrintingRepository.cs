@@ -32,10 +32,17 @@ public class PrintingRepository(ApplicationDbContext db)
         db.Materials.Where(material => material.Id == materialId && material.IsActive)
             .AnyAsync(material => db.PrintServices.Any(service => service.Id == serviceId && service.IsActive));
 
-    public Task<List<PrintRequest>> RequestsAsync(string? customerId = null) =>
-        db.PrintRequests.AsNoTracking()
-            .Where(request => customerId == null || request.CustomerId == customerId)
-            .OrderByDescending(request => request.CreatedAt).ToListAsync();
+    public Task<List<PrintRequest>> RequestsAsync(string? customerId = null, bool includeCatalog = false)
+    {
+        var requests = db.PrintRequests.AsNoTracking()
+            .Where(request => customerId == null || request.CustomerId == customerId);
+        if (includeCatalog)
+        {
+            requests = requests.Include(request => request.Material).Include(request => request.PrintService);
+        }
+
+        return requests.OrderByDescending(request => request.CreatedAt).ToListAsync();
+    }
 
     public Task<PrintRequest?> FindRequestAsync(int id, string? customerId = null) =>
         db.PrintRequests.Include(request => request.Files)

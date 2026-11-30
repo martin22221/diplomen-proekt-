@@ -1,17 +1,49 @@
+@using PrintingPlatform.Web.Models
 @model IReadOnlyCollection<PrintingPlatform.Web.ViewModels.Requests.PrintRequestListItemViewModel>
 
-<h1>Моите заявки</h1>
+<section class="my-requests" aria-labelledby="my-requests-heading">
+    <div class="my-requests-heading">
+        <h1 id="my-requests-heading">Моите заявки</h1>
+        <a class="request-action request-action-primary" asp-action="Create">Нова заявка</a>
+    </div>
 
-<p><a asp-action="Create">Нова заявка</a></p>
+    @if (Model.Count == 0)
+    {
+        <div class="my-requests-empty">
+            <h2>Все още нямате заявки</h2>
+            <p>Изберете „Нова заявка“, за да качите STL модел и да заявите 3D печат.</p>
+        </div>
+    }
+    else
+    {
+        <ul class="request-cards" role="list">
+            @foreach (var item in Model)
+            {
+                var statusLabel = item.Status switch
+                {
+                    RequestStatus.Submitted => "Подадена",
+                    RequestStatus.UnderReview => "В преглед",
+                    RequestStatus.Quoted => "Изпратена оферта",
+                    RequestStatus.Converted => "Създадена поръчка",
+                    RequestStatus.Rejected => "Отхвърлена",
+                    RequestStatus.Cancelled => "Отменена",
+                    _ => "Неизвестен статус"
+                };
 
-@if (Model.Count == 0)
-{
-    <p>Няма записи за показване.</p>
-}
-
-@foreach (var item in Model)
-{
-    <article>
-        <p><a asp-action="Details" asp-route-id="@item.Id">@item.Title</a> — @item.Status</p>
-    </article>
-}
+                <li class="request-card">
+                    <div class="request-card-heading">
+                        <span class="request-number">Заявка № @item.Id</span>
+                        <span class="request-status" data-status="@item.Status">@statusLabel</span>
+                    </div>
+                    <h2>@item.Title</h2>
+                    <dl class="request-card-details">
+                        <div><dt>Материал</dt><dd>@item.MaterialName</dd></div>
+                        <div><dt>Услуга</dt><dd>@item.ServiceName</dd></div>
+                    </dl>
+                    <a class="request-action" asp-action="Details" asp-route-id="@item.Id"
+                       aria-label="Виж детайли за заявка № @item.Id">Виж детайли</a>
+                </li>
+            }
+        </ul>
+    }
+</section>

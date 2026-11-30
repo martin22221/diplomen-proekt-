@@ -164,3 +164,143 @@ main form button {
     flex-wrap: wrap;
     gap: 8px;
 }
+
+.my-requests .my-requests-heading,
+.my-requests .request-card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.my-requests .my-requests-heading {
+    margin-bottom: 24px;
+}
+
+.my-requests h1,
+.my-requests h2 {
+    margin: 0;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.my-requests .request-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+    gap: 16px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.my-requests .request-card,
+.my-requests .my-requests-empty {
+    padding: clamp(16px, 3vw, 24px);
+    background: white;
+    border: 1px solid #dce2e9;
+    border-radius: 10px;
+}
+
+.my-requests .my-requests-empty p {
+    margin: 8px 0 0;
+    color: #475b6e;
+}
+
+.my-requests .request-card {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.my-requests .request-card h2 {
+    font-size: 1.25rem;
+}
+
+.my-requests .request-number,
+.my-requests .request-card-details dt {
+    color: #475b6e;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.my-requests .request-status {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: #edf1f6;
+    color: #344758;
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.my-requests .request-status[data-status="UnderReview"] {
+    background: #fff2cf;
+    color: #734700;
+}
+
+.my-requests .request-status[data-status="Quoted"] {
+    background: #e1edff;
+    color: #17477a;
+}
+
+.my-requests .request-status[data-status="Converted"] {
+    background: #daf2e7;
+    color: #13533e;
+}
+
+.my-requests .request-status[data-status="Rejected"] {
+    background: #f9e1e3;
+    color: #852631;
+}
+
+.my-requests .request-card-details {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0;
+}
+
+.my-requests .request-card-details dd {
+    margin: 2px 0 0;
+    overflow-wrap: anywhere;
+}
+
+.my-requests .request-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 1px solid #a7b9c9;
+    border-radius: 6px;
+    background: white;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.my-requests .request-card .request-action {
+    align-self: flex-start;
+    margin-top: auto;
+}
+
+.my-requests .request-action:hover {
+    background: #eaf2fa;
+    border-color: #1753a0;
+}
+
+.my-requests .request-action.request-action-primary {
+    color: white;
+    background: #1753a0;
+    border-color: #1753a0;
+}
+
+.my-requests .request-action.request-action-primary:hover {
+    background: #123c75;
+}
+
+.my-requests .request-action:focus-visible {
+    outline: 2px solid #1753a0;
+    outline-offset: 3px;
+}

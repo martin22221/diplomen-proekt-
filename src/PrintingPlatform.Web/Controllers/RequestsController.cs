@@ -17,11 +17,13 @@ public class RequestsController(PrintingRepository repository, PrintingWorkflow 
     [HttpGet]
     public async Task<IActionResult> Index()
     {
-        var requests = await repository.RequestsAsync(CustomerId);
+        var requests = await repository.RequestsAsync(CustomerId, includeCatalog: true);
         return View(requests.Select(item => new PrintRequestListItemViewModel
         {
             Id = item.Id,
             Title = item.Title,
+            MaterialName = item.Material.Name,
+            ServiceName = item.PrintService.Name,
             Status = item.Status
         }).ToList());
     }

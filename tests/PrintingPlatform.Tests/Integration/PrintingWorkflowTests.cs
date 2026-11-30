@@ -121,6 +121,34 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
     }
 
     [Fact]
+    public async Task CustomerRequestListShowsEmptyStateAndOwnRequestWithCatalogNames()
+    {
+        var (client, _) = await app.RegisterAsync();
+        using var customer = client;
+        const string route = "/Requests";
+        string empty = WebUtility.HtmlDecode(await customer.GetStringAsync(route));
+        Assert.Contains("Все още нямате заявки", empty);
+        Assert.Contains("href=\"/Requests/Create\"", empty);
+
+        var request = await CreateRequestAsync(customer);
+        var catalog = await app.QueryAsync(db => db.PrintRequests.Where(item => item.Id == request.Id)
+            .Select(item => new { Material = item.Material.Name, Service = item.PrintService.Name }).SingleAsync());
+
+        string list = WebUtility.HtmlDecode(await customer.GetStringAsync(route));
+        Assert.Contains($"Заявка № {request.Id}", list);
+        Assert.Contains(request.Title, list);
+        Assert.Contains($"<dd>{catalog.Material}</dd>", list);
+        Assert.Contains($"<dd>{catalog.Service}</dd>", list);
+        Assert.Contains(">Подадена</span>", list);
+        Assert.Contains($"href=\"/Requests/Details/{request.Id}\"", list);
+        Assert.DoesNotContain("Все още нямате заявки", list);
+
+        using var staff = await app.LoginAsync(RoleNames.Operator);
+        await SendQuoteAsync(staff, request.Id);
+        Assert.Contains(">Изпратена оферта</span>", WebUtility.HtmlDecode(await customer.GetStringAsync(route)));
+    }
+
+    [Fact]
     public async Task RejectsAnonymousRequestsWrongRolesForeignRecordsAndMissingAntiforgery()
     {
         using var anonymous = app.NewClient();
