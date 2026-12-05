@@ -1,43 +1,86 @@
 @using PrintingPlatform.Web.Common
 @using PrintingPlatform.Web.Extensions
+@{
+    var routes = ViewContext.ActionDescriptor.RouteValues;
+    routes.TryGetValue("area", out var currentArea);
+    routes.TryGetValue("controller", out var controller);
+    routes.TryGetValue("action", out var action);
+    var area = currentArea ?? "";
+    var isHome = area == "" && controller == "Home" && action == "Index";
+
+    string? CurrentSection(string section, string sectionController)
+    {
+        if (area != section || (area == "" && controller != sectionController))
+        {
+            return null;
+        }
+
+        return action == "Index" && controller == sectionController ? "page" : "location";
+    }
+}
 <!DOCTYPE html>
 <html lang="bg">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Платформа за 3D принтиране</title>
+    <title>PrintStudio – 3D принтиране</title>
     <link rel="stylesheet" href="~/css/site.css" />
+    <script src="~/js/site-navigation.js" asp-append-version="true" defer></script>
 </head>
 <body>
-    <header>
-        <a asp-area="" asp-controller="Home" asp-action="Index">3D принтиране</a>
-        <nav>
-            <a asp-area="" asp-controller="Services" asp-action="Index">Услуги</a>
-            <a asp-area="" asp-controller="Materials" asp-action="Index">Материали</a>
-            @if (AccessPolicies.IsCustomer(User))
-            {
-                <a asp-area="" asp-controller="Requests" asp-action="Index">Заявки</a>
-                <a asp-area="" asp-controller="Quotes" asp-action="Index">Оферти</a>
-                <a asp-area="" asp-controller="Orders" asp-action="Index">Поръчки</a>
-            }
-            @if (User.IsInRole(RoleNames.Operator))
-            {
-                <a asp-area="Operator" asp-controller="Workflow" asp-action="Index">Оператор</a>
-            }
-            @if (User.IsInRole(RoleNames.Administrator))
-            {
-                <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Администрация</a>
-            }
-            <partial name="_LoginPartial" />
-        </nav>
+    <a class="skip-link" href="#main-content">Към съдържанието</a>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a class="site-brand" asp-area="" asp-controller="Home" asp-action="Index" aria-current="@(isHome ? "page" : null)">
+                <svg class="site-brand-mark" viewBox="0 0 32 32" width="32" height="32"
+                     fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m16 4 11 6v12l-11 6-11-6V10l11-6Z M5 10l11 6 11-6M16 16v12M10.5 7l11 6v6" />
+                </svg>
+                <span>
+                    <strong>PrintStudio</strong>
+                    <small>3D принтиране</small>
+                </span>
+            </a>
+            <button type="button" class="site-nav-toggle" aria-controls="site-navigation" aria-expanded="false">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+                     stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+                Меню
+            </button>
+            <nav id="site-navigation" class="site-nav" aria-label="Основна навигация">
+                <div class="site-nav-links">
+                    <a asp-area="" asp-controller="Services" asp-action="Index" aria-current="@CurrentSection("", "Services")">Услуги</a>
+                    <a asp-area="" asp-controller="Materials" asp-action="Index" aria-current="@CurrentSection("", "Materials")">Материали</a>
+                    @if (AccessPolicies.IsCustomer(User))
+                    {
+                        <a asp-area="" asp-controller="Requests" asp-action="Index" aria-current="@CurrentSection("", "Requests")">Заявки</a>
+                        <a asp-area="" asp-controller="Quotes" asp-action="Index" aria-current="@CurrentSection("", "Quotes")">Оферти</a>
+                        <a asp-area="" asp-controller="Orders" asp-action="Index" aria-current="@CurrentSection("", "Orders")">Поръчки</a>
+                    }
+                    @if (User.IsInRole(RoleNames.Operator))
+                    {
+                        <a asp-area="Operator" asp-controller="Workflow" asp-action="Index" aria-current="@CurrentSection("Operator", "Workflow")">Оператор</a>
+                    }
+                    @if (User.IsInRole(RoleNames.Administrator))
+                    {
+                        <a asp-area="Admin" asp-controller="Dashboard" asp-action="Index" aria-current="@CurrentSection("Admin", "Dashboard")">Администрация</a>
+                    }
+                </div>
+                <partial name="_LoginPartial" />
+            </nav>
+        </div>
     </header>
 
-    <main>
+    <main id="main-content" class="site-main@(isHome ? " site-main-home" : "")" tabindex="-1">
         @RenderBody()
     </main>
 
-    <footer>
-        Дипломен проект · Етап 2 · Мартин Мартинов Петков · XII Г клас
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <strong>PrintStudio</strong>
+            <span>Дипломен проект</span>
+        </div>
     </footer>
 
     @await RenderSectionAsync("Scripts", required: false)

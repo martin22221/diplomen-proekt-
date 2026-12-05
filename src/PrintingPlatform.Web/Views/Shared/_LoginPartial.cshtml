@@ -1,13 +1,19 @@
-@if (User.Identity?.IsAuthenticated == true)
-{
-    <a href="/Identity/Account/Manage">Моят профил</a>
-    <form method="post" action="/Identity/Account/Logout">
-        @Html.AntiForgeryToken()
-        <button type="submit">Изход</button>
-    </form>
+@{
+    var page = ViewContext.RouteData.Values["page"] as string;
 }
-else
-{
-    <a href="/Identity/Account/Register">Регистрация</a>
-    <a href="/Identity/Account/Login">Вход</a>
-}
+<div class="site-nav-account">
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a href="/Identity/Account/Manage"
+           aria-current="@(page?.StartsWith("/Account/Manage/", StringComparison.OrdinalIgnoreCase) == true ? "location" : null)">Моят профил</a>
+        <form method="post" action="/Identity/Account/Logout">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="site-nav-outline">Изход</button>
+        </form>
+    }
+    else
+    {
+        <a href="/Identity/Account/Register" aria-current="@(page == "/Account/Register" ? "page" : null)">Регистрация</a>
+        <a href="/Identity/Account/Login" class="site-nav-outline" aria-current="@(page == "/Account/Login" ? "page" : null)">Вход</a>
+    }
+</div>

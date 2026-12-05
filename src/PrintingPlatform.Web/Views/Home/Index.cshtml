@@ -1,18 +1,102 @@
-<h1>Платформа за услуги и поръчки за 3D принтиране</h1>
+@using PrintingPlatform.Web.Common
+@using PrintingPlatform.Web.Extensions
 
-<p>От 3D модел до проследима поръчка.</p>
+<section class="home-hero" aria-labelledby="home-title">
+    <div class="home-hero-copy">
+        <p class="home-eyebrow">От идея до готов детайл</p>
+        <h1 id="home-title">Твоят 3D модел.<br /> Нашата изработка.</h1>
+        <p class="home-intro">Качи своя 3D модел, получи оферта от студиото и проследи поръчката си до готовия детайл.</p>
 
-<ol>
-    <li>Подаване на модел и изисквания.</li>
-    <li>Преглед и оферта от студиото.</li>
-    <li>Приемане и проследяване на изработката.</li>
-</ol>
+        <div class="home-actions">
+            @if (User.IsInRole(RoleNames.Administrator))
+            {
+                <a class="studio-button studio-button-primary" asp-area="Admin" asp-controller="Dashboard" asp-action="Index">Към администрацията</a>
+            }
+            else if (User.IsInRole(RoleNames.Operator))
+            {
+                <a class="studio-button studio-button-primary" asp-area="Operator" asp-controller="Workflow" asp-action="Index">Към работното място</a>
+            }
+            else if (AccessPolicies.IsCustomer(User))
+            {
+                <a class="studio-button studio-button-primary" asp-controller="Requests" asp-action="Create">Подай заявка</a>
+                <a class="studio-button studio-button-secondary" asp-controller="Requests" asp-action="Index">Моите заявки</a>
+            }
+            else if (User.Identity?.IsAuthenticated != true)
+            {
+                <a class="studio-button studio-button-primary" asp-area="Identity" asp-page="/Account/Register">Създай профил</a>
+                <a class="studio-button studio-button-secondary" asp-controller="Services" asp-action="Index">Разгледай услугите</a>
+            }
+        </div>
+    </div>
 
-@if (PrintingPlatform.Web.Extensions.AccessPolicies.IsCustomer(User))
-{
-    <p><a asp-controller="Requests" asp-action="Create">Подай заявка за 3D принтиране</a></p>
-}
-else if (User.Identity?.IsAuthenticated != true)
-{
-    <p><a href="/Identity/Account/Register">Създай профил</a>, за да подадеш заявка.</p>
-}
+    <svg class="home-hero-art" viewBox="0 0 560 412" width="560" height="412" aria-hidden="true" focusable="false">
+        <defs>
+            <pattern id="printing-grid" width="23" height="23" patternUnits="userSpaceOnUse"
+                     patternTransform="matrix(1 .5 -1 .5 280 109)">
+                <path d="M23 0H0v23" fill="none" stroke="#88aab9" stroke-width="1" />
+            </pattern>
+        </defs>
+
+        <path d="M280 109 542 240 280 371 18 240Z" fill="#dfe9f1" stroke="#b6cbd8" />
+        <path d="M280 109 542 240 280 371 18 240Z" fill="url(#printing-grid)" />
+        <path d="M280 109v262M18 240h524" fill="none" stroke="#a9c2d0" stroke-dasharray="4 6" />
+        <path d="M139 226 286 146 454 234 304 313Z" fill="#20586d" opacity=".16" />
+
+        <g stroke="#142638" stroke-width="1.5" stroke-linejoin="round">
+            <path d="M133 143 270 212v76l-137-69Z" fill="#245b6e" />
+            <path d="M270 212 419 137v76l-149 75Z" fill="#087f8c" />
+            <path d="M207 143 276 108l65 32-70 35Z" fill="#142638" />
+            <path d="m207 143 64 32 70-35-32-16-38 19-33-16Z" fill="#245b6e" />
+            <path fill="#94dbd6" fill-rule="evenodd"
+                  d="M133 143 283 68l136 69-149 75Z M207 143l69-35 65 32-70 35Z" />
+        </g>
+
+        <g fill="none" stroke-linejoin="round" stroke-width="1.4">
+            <path d="m146 143 137-68 122 62-135 68Z" stroke="#c6f0eb" />
+            <path d="m133 154 137 69 149-75m-286 17 137 69 149-75m-286 17 137 69 149-75m-286 17 137 69 149-75m-286 17 137 69 149-75m-286 17 137 69 149-75"
+                  stroke="#b1ece7" opacity=".38" />
+            <path d="M270 213v74" stroke="#142638" />
+        </g>
+
+        <g fill="none" stroke="#7595a9" stroke-linecap="round" stroke-width="1.3">
+            <path d="M33 53V34h19m456 0h19v19M33 359v19h19m456 0h19v-19" />
+            <path d="M62 240v-30m0 30 23 12m-23-12-23 12" />
+        </g>
+    </svg>
+</section>
+
+<section class="home-process" aria-labelledby="home-process-title">
+    <h2 id="home-process-title">Как работи</h2>
+    <ol class="home-steps" role="list">
+        <li class="home-step">
+            <svg class="home-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 16V4m-4 4 4-4 4 4M5 15v4a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
+            </svg>
+            <div>
+                <h3>Качи модел</h3>
+                <p>Прикачи STL файл и избери услуга, материал и количество.</p>
+            </div>
+        </li>
+        <li class="home-step">
+            <svg class="home-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6" />
+            </svg>
+            <div>
+                <h3>Получи оферта</h3>
+                <p>Прегледай цената и срока за изработка и приеми офертата, ако те устройва.</p>
+            </div>
+        </li>
+        <li class="home-step">
+            <svg class="home-step-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19h16M6 15v-3m6 3V9m6 6V5M5 8l5-3 3 1 4-3" />
+            </svg>
+            <div>
+                <h3>Проследи изработката</h3>
+                <p>Виж текущия статус и историята на поръчката в своя профил.</p>
+            </div>
+        </li>
+    </ol>
+</section>

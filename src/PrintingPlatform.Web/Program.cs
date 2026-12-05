@@ -40,6 +40,7 @@ if (args.Contains("--seed") || seedDemo)
         throw new InvalidOperationException("--seed-demo е достъпно само в Development.");
     }
 
+
     var demoAccounts = seedDemo
         ? new[] { RoleNames.Customer, RoleNames.Operator, RoleNames.Administrator }
             .Select(role =>
