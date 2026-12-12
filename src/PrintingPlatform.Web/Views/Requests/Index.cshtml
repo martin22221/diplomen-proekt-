@@ -1,49 +1,40 @@
-@using PrintingPlatform.Web.Models
+@using PrintingPlatform.Web.ViewModels
 @model IReadOnlyCollection<PrintingPlatform.Web.ViewModels.Requests.PrintRequestListItemViewModel>
 
-<section class="my-requests" aria-labelledby="my-requests-heading">
-    <div class="my-requests-heading">
-        <h1 id="my-requests-heading">Моите заявки</h1>
-        <a class="request-action request-action-primary" asp-action="Create">Нова заявка</a>
-    </div>
-
-    @if (Model.Count == 0)
-    {
-        <div class="my-requests-empty">
-            <h2>Все още нямате заявки</h2>
-            <p>Изберете „Нова заявка“, за да качите STL модел и да заявите 3D печат.</p>
-        </div>
-    }
-    else
-    {
-        <ul class="request-cards" role="list">
-            @foreach (var item in Model)
-            {
-                var statusLabel = item.Status switch
-                {
-                    RequestStatus.Submitted => "Подадена",
-                    RequestStatus.UnderReview => "В преглед",
-                    RequestStatus.Quoted => "Изпратена оферта",
-                    RequestStatus.Converted => "Създадена поръчка",
-                    RequestStatus.Rejected => "Отхвърлена",
-                    RequestStatus.Cancelled => "Отменена",
-                    _ => "Неизвестен статус"
-                };
-
-                <li class="request-card">
-                    <div class="request-card-heading">
-                        <span class="request-number">Заявка № @item.Id</span>
-                        <span class="request-status" data-status="@item.Status">@statusLabel</span>
+<div class="page-heading heading-actions">
+    <h1>Моите заявки</h1>
+    <a class="button button-primary" asp-action="Create">Нова заявка <span aria-hidden="true">↗</span></a>
+</div>
+@if (Model.Count == 0)
+{
+    <section class="panel empty-state">
+        <span class="model-glyph" aria-hidden="true"></span>
+        <h2>Все още нямате заявки</h2>
+        <p>Качете STL модел, за да получите оферта за изработка.</p>
+    </section>
+}
+else
+{
+    <ul class="card-grid" role="list">
+        @foreach (var item in Model)
+        {
+            <li class="project-card">
+                <partial name="_ModelThumbnail" model="new ThumbnailModel(item.FileId)" />
+                <div class="card-body">
+                    <div class="record-meta">
+                        <span class="record-number">Заявка № @item.Id</span>
+                        <span class="status" data-status="@item.Status">@item.Status.Label()</span>
                     </div>
                     <h2>@item.Title</h2>
-                    <dl class="request-card-details">
+                    <dl class="facts">
                         <div><dt>Материал</dt><dd>@item.MaterialName</dd></div>
                         <div><dt>Услуга</dt><dd>@item.ServiceName</dd></div>
+                        <div><dt>Количество</dt><dd>@item.Quantity</dd></div>
                     </dl>
-                    <a class="request-action" asp-action="Details" asp-route-id="@item.Id"
-                       aria-label="Виж детайли за заявка № @item.Id">Виж детайли</a>
-                </li>
-            }
-        </ul>
-    }
-</section>
+                    <a class="button" asp-action="Details" asp-route-id="@item.Id"
+                       aria-label="Виж детайли за заявка № @item.Id">Виж детайли <span aria-hidden="true">→</span></a>
+                </div>
+            </li>
+        }
+    </ul>
+}

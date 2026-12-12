@@ -1,8 +1,10 @@
-const maxFileBytes = 20 * 1024 * 1024;
+export const maxFileBytes = 20 * 1024 * 1024;
 const binaryHeaderBytes = 84;
 const binaryFacetBytes = 50;
 const coordinatesPerFacet = 9;
 const decimal = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+
+export class StlWithoutSurfaceError extends Error {}
 
 export function parseStl(buffer) {
     if (buffer.byteLength === 0 || buffer.byteLength > maxFileBytes) {
@@ -28,7 +30,7 @@ export function parseStl(buffer) {
     const center = min.map((value, axis) => (value + max[axis]) / 2);
     const radius = Math.hypot(...min.map((value, axis) => max[axis] - value)) / 2;
     if (radius === 0 || !hasSurface(positions)) {
-        throw new Error("STL has no visible triangles");
+        throw new StlWithoutSurfaceError("STL has no visible triangles");
     }
 
     for (let index = 0; index < positions.length; index++) {
@@ -147,4 +149,13 @@ function readVector(line, prefix) {
         throw new Error("Invalid STL coordinate");
     }
     return values;
+}
+
+export async function fetchStl(source, signal) {
+    const response = await fetch(source, { cache: "no-store", redirect: "error", signal });
+    const type = response.headers.get("Content-Type")?.split(";", 1)[0];
+    if (!response.ok || !["application/octet-stream", "model/stl", "application/sla", "model/x.stl-ascii", "model/x.stl-binary"].includes(type)) {
+        throw new Error("STL unavailable");
+    }
+    return parseStl(await response.arrayBuffer());
 }

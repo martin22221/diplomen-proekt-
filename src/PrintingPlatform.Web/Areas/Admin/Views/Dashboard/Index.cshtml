@@ -1,10 +1,5 @@
-@{
-    Layout = "/Views/Shared/_Layout.cshtml";
-}
-
-<h1>Администрация</h1>
-
-<ul>
-    <li><a asp-controller="Catalog" asp-action="Index" asp-route-kind="Material">Управление на материали</a></li>
-    <li><a asp-controller="Catalog" asp-action="Index" asp-route-kind="Service">Управление на услуги</a></li>
-</ul>
+<div class="page-heading"><h1>Администрация</h1><p>Управление на каталозите за изработка.</p></div>
+<div class="card-grid">
+    <section class="panel"><h2>Материали</h2><a class="button" asp-controller="Catalog" asp-action="Index" asp-route-kind="Material">Управление на материали →</a></section>
+    <section class="panel"><h2>Услуги</h2><a class="button" asp-controller="Catalog" asp-action="Index" asp-route-kind="Service">Управление на услуги →</a></section>
+</div>

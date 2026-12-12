@@ -1,15 +1,23 @@
+@using PrintingPlatform.Web.ViewModels
 @model IReadOnlyCollection<PrintingPlatform.Web.ViewModels.Orders.OrderListItemViewModel>
 
-<h1>Моите поръчки</h1>
-
+<div class="page-heading"><h1>Моите поръчки</h1><p>Проследете изработката на поръчките си.</p></div>
 @if (Model.Count == 0)
 {
-    <p>Няма записи за показване.</p>
+    <section class="panel empty-state"><h2>Все още нямате поръчки</h2><p>Поръчка се създава след приемане на оферта.</p>
+        <a class="button" asp-controller="Quotes" asp-action="Index">Към офертите</a>
+    </section>
 }
-
-@foreach (var item in Model)
+else
 {
-    <article>
-        <p><a asp-action="Details" asp-route-id="@item.Id">Поръчка № @item.Id</a> — @item.Status</p>
-    </article>
+    <ul class="record-list" role="list">
+        @foreach (var item in Model)
+        {
+            <li class="panel record-row">
+                <div><p class="record-number">Поръчка № @item.Id</p><h2>@item.Title</h2></div>
+                <span class="status" data-status="@item.Status">@item.Status.Label()</span>
+                <a class="button" asp-action="Details" asp-route-id="@item.Id">Виж детайли →</a>
+            </li>
+        }
+    </ul>
 }

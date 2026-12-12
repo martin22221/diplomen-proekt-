@@ -29,7 +29,7 @@ public sealed class PrintingWorkflow(PrintingRepository repository, IOrderWorkfl
         var file = await files.SaveStlAsync(fileName, source, cancellationToken);
         if (file is null)
         {
-            return WorkflowResult.Invalid("Качете валиден ASCII или binary STL файл с размер до 20 MB.");
+            return WorkflowResult.InvalidModelFile("Качете валиден ASCII или binary STL файл с размер до 20 MB.");
         }
 
         var request = new PrintRequest
@@ -101,7 +101,8 @@ public sealed class PrintingWorkflow(PrintingRepository repository, IOrderWorkfl
     public static bool CanQuote(PrintRequest request) =>
         request.Status is RequestStatus.Submitted or RequestStatus.UnderReview;
 
-    public bool CanAcceptQuote(Quote quote) => rules.CanAcceptQuote(quote, clock.GetUtcNow());
+    public bool CanAcceptQuote(Quote quote, DateTimeOffset? asOf = null) =>
+        rules.CanAcceptQuote(quote, asOf ?? clock.GetUtcNow());
 
     public async Task<WorkflowResult> AcceptQuoteAsync(int quoteId, string customerId)
     {

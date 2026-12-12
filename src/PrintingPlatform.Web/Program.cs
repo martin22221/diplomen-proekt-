@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.StaticFiles;
 using PrintingPlatform.Web.Common;
 using PrintingPlatform.Web.Data.Seed;
 using PrintingPlatform.Web.Extensions;
@@ -16,7 +17,9 @@ if (!app.Environment.IsDevelopment())
 
 app.UseStatusCodePagesWithReExecute("/Home/Status", "?code={0}");
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+var contentTypes = new FileExtensionContentTypeProvider();
+contentTypes.Mappings[".stl"] = "model/stl";
+app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = contentTypes });
 app.UseRouting();
 app.UseAuthentication();
 app.UseAuthorization();

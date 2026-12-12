@@ -1,0 +1,42 @@
+@using PrintingPlatform.Web.ViewModels
+@model PreviewModel
+
+<section class="stl-preview" data-stl-preview data-stl-source="@Model.Source" data-stl-color="@Model.Color"
+         data-stl-upload="@(Model.IsUpload ? "" : null)" hidden="@Model.IsUpload" aria-labelledby="preview-@Model.Key">
+    <div class="stl-header">
+        <h2 id="preview-@Model.Key"><span class="scene-dot" aria-hidden="true"></span>@Model.Label</h2>
+        <div class="stl-mode" role="group" aria-label="Режим на показване" data-stl-controls hidden>
+            <button type="button" data-stl-mode="surface" aria-pressed="true">Повърхност</button>
+            <button type="button" data-stl-mode="wire" aria-pressed="false">Мрежа</button>
+        </div>
+    </div>
+    <div class="stl-stage">
+        @if (Model.Fallback is not null)
+        {
+            <img class="stl-fallback" data-stl-fallback src="@Model.Fallback" alt="Изглед на демонстрационния фланец" />
+        }
+        else
+        {
+            <div class="stl-placeholder" data-stl-placeholder>
+                <span class="model-glyph" aria-hidden="true"></span>
+                <span>@(Model.IsUpload ? "Изберете STL файл" : "STL модел")</span>
+            </div>
+        }
+        <canvas data-stl-viewer tabindex="0" aria-label="@Model.Label" aria-describedby="preview-help-@Model.Key" hidden></canvas>
+        <span class="scene-axis" aria-hidden="true">X <i></i> Y <i></i> Z</span>
+    </div>
+    <div class="stl-footer">
+        <p id="preview-help-@Model.Key" data-stl-controls hidden>Въртене с плъзгане или стрелки.</p>
+        <div class="stl-controls" role="group" aria-label="Камера" data-stl-controls hidden>
+            <button type="button" data-stl-zoom="out" aria-label="Отдалечи">−</button>
+            <button type="button" data-stl-zoom="in" aria-label="Приближи">+</button>
+            <button type="button" data-stl-reset>Начален изглед</button>
+        </div>
+        <p class="stl-message" data-stl-status role="status"></p>
+        <noscript><p>Интерактивният преглед изисква JavaScript.</p></noscript>
+    </div>
+    @if (Model.DownloadName is not null)
+    {
+        <a class="model-download" data-stl-download href="@Model.Source" download>Изтегли @Model.DownloadName</a>
+    }
+</section>

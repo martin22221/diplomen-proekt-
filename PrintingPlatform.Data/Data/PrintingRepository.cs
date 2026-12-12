@@ -38,7 +38,8 @@ public class PrintingRepository(ApplicationDbContext db)
             .Where(request => customerId == null || request.CustomerId == customerId);
         if (includeCatalog)
         {
-            requests = requests.Include(request => request.Material).Include(request => request.PrintService);
+            requests = requests.Include(request => request.Material).Include(request => request.PrintService)
+                .Include(request => request.Files);
         }
 
         return requests.OrderByDescending(request => request.CreatedAt).ToListAsync();
@@ -55,15 +56,28 @@ public class PrintingRepository(ApplicationDbContext db)
             (customerId == null || file.PrintRequest.CustomerId == customerId));
 
     public Task<List<Quote>> QuotesAsync(string customerId) =>
-        db.Quotes.AsNoTracking().Where(quote => quote.PrintRequest.CustomerId == customerId)
+        db.Quotes.AsNoTracking().Include(quote => quote.PrintRequest)
+            .Where(quote => quote.PrintRequest.CustomerId == customerId)
             .OrderByDescending(quote => quote.CreatedAt).ToListAsync();
 
-    public Task<Quote?> FindQuoteAsync(int id, string customerId) =>
-        db.Quotes.Include(quote => quote.PrintRequest)
-            .SingleOrDefaultAsync(quote => quote.Id == id && quote.PrintRequest.CustomerId == customerId);
+    public Task<Quote?> FindQuoteAsync(int id, string customerId, bool includeProject = false)
+    {
+        var quotes = db.Quotes.Include(quote => quote.PrintRequest).AsQueryable();
+        if (includeProject)
+        {
+            quotes = quotes.Include(quote => quote.PrintRequest.Material)
+                .Include(quote => quote.PrintRequest.PrintService).Include(quote => quote.PrintRequest.Files);
+        }
+
+        return quotes.SingleOrDefaultAsync(quote => quote.Id == id && quote.PrintRequest.CustomerId == customerId);
+    }
 
     public Task<List<Order>> OrdersAsync(string? customerId = null) =>
-        db.Orders.AsNoTracking().Where(order => customerId == null ||
+        db.Orders.AsNoTracking()
+            .Include(order => order.Quote.PrintRequest.Material)
+            .Include(order => order.Quote.PrintRequest.PrintService)
+            .Include(order => order.Quote.PrintRequest.Files)
+            .Where(order => customerId == null ||
             order.Quote.PrintRequest.CustomerId == customerId)
             .OrderByDescending(order => order.CreatedAt).ToListAsync();
 
@@ -76,6 +90,10 @@ public class PrintingRepository(ApplicationDbContext db)
     public Task<int?> FindOrderIdByQuoteAsync(int quoteId, string customerId) =>
         db.Orders.Where(order => order.QuoteId == quoteId && order.Quote.PrintRequest.CustomerId == customerId)
             .Select(order => (int?)order.Id).SingleOrDefaultAsync();
+
+    public Task<List<int>> AcceptedQuoteIdsAsync(string customerId) =>
+        db.Orders.Where(order => order.Quote.PrintRequest.CustomerId == customerId)
+            .Select(order => order.QuoteId).ToListAsync();
 
     public void Add(PrintRequest request) => db.PrintRequests.Add(request);
     public void Add(Quote quote) => db.Quotes.Add(quote);

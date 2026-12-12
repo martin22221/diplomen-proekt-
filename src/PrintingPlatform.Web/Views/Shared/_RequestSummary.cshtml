@@ -1,36 +1,31 @@
+@using PrintingPlatform.Web.ViewModels
 @model PrintingPlatform.Web.Models.PrintRequest
 
-<h2>@Model.Title</h2>
-<dl>
-    <dt>Материал</dt><dd>@Model.Material.Name</dd>
-    <dt>Услуга</dt><dd>@Model.PrintService.Name</dd>
-    <dt>Количество</dt><dd>@Model.Quantity</dd>
-    <dt>Цвят</dt><dd>@Model.Color</dd>
-    <dt>Статус</dt><dd>@Model.Status</dd>
-    @if (!string.IsNullOrWhiteSpace(Model.Notes))
-    {
-        <dt>Бележки</dt><dd>@Model.Notes</dd>
-    }
-</dl>
-@foreach (var file in Model.Files)
-{
-    <section class="stl-preview" data-stl-preview aria-labelledby="stl-title-@file.Id">
-        <h3 id="stl-title-@file.Id">3D преглед на STL модела</h3>
-        <p>Изтегляне: <a data-stl-download asp-area="" asp-controller="ModelFiles" asp-action="Download" asp-route-id="@file.Id">@file.OriginalName</a></p>
-        <p data-stl-status role="status"></p>
-        <noscript><p>За 3D преглед включете JavaScript в браузъра.</p></noscript>
-        <div data-stl-viewer hidden>
-            <canvas tabindex="0" aria-label="STL модел: @file.OriginalName" aria-describedby="stl-help-@file.Id"></canvas>
-            <p id="stl-help-@file.Id">Въртете с плъзгане или със стрелките на клавиатурата. За мащаб използвайте колелцето или бутоните.</p>
-            <div class="stl-preview-controls">
-                <button type="button" data-stl-zoom="in">Приближи</button>
-                <button type="button" data-stl-zoom="out">Отдалечи</button>
-                <button type="button" data-stl-reset>Начален изглед</button>
-            </div>
-        </div>
+<div class="project-layout">
+    <div class="model-column">
+        @if (Model.Files.Count == 0)
+        {
+            <partial name="_ModelThumbnail" model="new ThumbnailModel(null)" />
+        }
+        @foreach (var file in Model.Files.OrderBy(file => file.Id))
+        {
+            var source = Url.Action("Download", "ModelFiles", new { area = "", id = file.Id });
+            <partial name="_ModelPreview" model='new PreviewModel($"file-{file.Id}", "STL модел", source, DownloadName: file.OriginalName)' />
+        }
+    </div>
+    <section class="panel project-info">
+        <h2>Параметри на заявката</h2>
+        <span class="status" data-status="@Model.Status">@Model.Status.Label()</span>
+        <dl class="facts">
+            <div><dt>Материал</dt><dd>@Model.Material.Name</dd></div>
+            <div><dt>Услуга</dt><dd>@Model.PrintService.Name</dd></div>
+            <div><dt>Количество</dt><dd>@Model.Quantity</dd></div>
+            <div><dt>Цвят</dt><dd>@Model.Color</dd></div>
+        </dl>
+        @if (!string.IsNullOrWhiteSpace(Model.Notes))
+        {
+            <h3>Бележки по заявката</h3>
+            <p class="preserve-lines">@Model.Notes</p>
+        }
     </section>
-}
-@if (Model.Files.Count > 0)
-{
-    <script type="module" src="~/js/stl-preview.js" asp-append-version="true"></script>
-}
+</div>

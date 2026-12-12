@@ -1,26 +1,101 @@
+@using PrintingPlatform.Web.ViewModels
 @model PrintingPlatform.Web.ViewModels.Requests.NewRequestViewModel
 
-<h1>Нова заявка</h1>
-<form asp-action="Create" method="post" enctype="multipart/form-data">
-    <div asp-validation-summary="All"></div>
-    <label asp-for="Title"></label>
-    <input asp-for="Title" required maxlength="120" />
-    <label asp-for="ServiceId"></label>
-    <select asp-for="ServiceId" asp-items="Model.Services" required>
-        <option value="">Изберете услуга</option>
-    </select>
-    <label asp-for="MaterialId"></label>
-    <select asp-for="MaterialId" asp-items="Model.Materials" required>
-        <option value="">Изберете материал</option>
-    </select>
-    <label asp-for="Quantity"></label>
-    <input asp-for="Quantity" type="number" min="1" max="1000" required />
-    <label asp-for="Color"></label>
-    <input asp-for="Color" required maxlength="40" />
-    <label asp-for="Notes"></label>
-    <textarea asp-for="Notes" maxlength="2000"></textarea>
-    <label asp-for="ModelFile"></label>
-    <input asp-for="ModelFile" type="file" accept=".stl" required aria-describedby="model-file-help" />
-    <p id="model-file-help">ASCII или binary STL, до 20 MB.</p>
-    <button type="submit">Подай заявка</button>
-</form>
+<div class="page-heading">
+    <a class="back-link" asp-action="Index">← Моите заявки</a>
+    <h1>Нова заявка</h1>
+    <p>Подгответе модел и параметри, за да получите оферта.</p>
+</div>
+<ol class="wizard-progress" data-wizard-progress hidden>
+    <li><span>1</span> Модел</li>
+    <li><span>2</span> Материал и параметри</li>
+    <li><span>3</span> Преглед и изпращане</li>
+</ol>
+<div class="project-layout configurator">
+    <partial name="_ModelPreview" model='new PreviewModel("upload", "Преглед на модела", IsUpload: true)' />
+    <form class="panel studio-form" asp-action="Create" method="post" enctype="multipart/form-data" data-wizard>
+        <div asp-validation-summary="All" role="alert"></div>
+        @if (ViewData.ModelState.ErrorCount > 0)
+        {
+            <p class="notice">Въведените параметри са запазени. Изберете STL файла отново.</p>
+        }
+        <section class="wizard-step" data-wizard-step aria-labelledby="step-model">
+            <h2 id="step-model" tabindex="-1">Модел</h2>
+            <div class="field">
+                <label asp-for="Title"></label>
+                <input asp-for="Title" required maxlength="120" aria-describedby="title-error" />
+                <span asp-validation-for="Title" id="title-error"></span>
+            </div>
+            <div class="field file-field">
+                <label asp-for="ModelFile"></label>
+                <input asp-for="ModelFile" type="file" accept=".stl" required aria-describedby="model-file-help file-error file-client-error" />
+                <small id="model-file-help">ASCII или binary STL, до 20 MB.</small>
+                <span asp-validation-for="ModelFile" id="file-error"></span>
+                <span class="field-validation-error" id="file-client-error" role="status"></span>
+            </div>
+            <div class="form-actions" data-wizard-only hidden>
+                <button class="button button-primary" type="button" data-next>Напред →</button>
+            </div>
+        </section>
+        <section class="wizard-step" data-wizard-step aria-labelledby="step-parameters">
+            <h2 id="step-parameters" tabindex="-1">Материал и параметри</h2>
+            <div class="field-grid">
+                <div class="field">
+                    <label asp-for="MaterialId"></label>
+                    <select asp-for="MaterialId" asp-items="Model.Materials" required aria-describedby="material-error">
+                        <option value="">Изберете материал</option>
+                    </select>
+                    <span asp-validation-for="MaterialId" id="material-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="ServiceId"></label>
+                    <select asp-for="ServiceId" asp-items="Model.Services" required aria-describedby="service-error">
+                        <option value="">Изберете услуга</option>
+                    </select>
+                    <span asp-validation-for="ServiceId" id="service-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Quantity"></label>
+                    <input asp-for="Quantity" type="number" min="1" max="1000" required aria-describedby="quantity-error" />
+                    <span asp-validation-for="Quantity" id="quantity-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Color"></label>
+                    <input asp-for="Color" required maxlength="40" aria-describedby="color-error color-help" />
+                    <span asp-validation-for="Color" id="color-error"></span>
+                    <small id="color-help">Цветът в 3D прегледа е ориентировъчен.</small>
+                </div>
+            </div>
+            <div class="field">
+                <label asp-for="Notes"></label>
+                <textarea asp-for="Notes" maxlength="2000" aria-describedby="notes-error"></textarea>
+                <span asp-validation-for="Notes" id="notes-error"></span>
+            </div>
+            <div class="form-actions" data-wizard-only hidden>
+                <button class="button" type="button" data-back>← Назад</button>
+                <button class="button button-primary" type="button" data-next>Към прегледа →</button>
+            </div>
+        </section>
+        <section class="wizard-step" data-wizard-step aria-labelledby="step-review">
+            <h2 id="step-review" tabindex="-1">Преглед и изпращане</h2>
+            <dl class="facts wizard-summary" data-wizard-only hidden>
+                <div><dt>Заглавие</dt><dd data-review="Title"></dd></div>
+                <div><dt>Файл</dt><dd data-review="ModelFile"></dd></div>
+                <div><dt>Материал</dt><dd data-review="MaterialId"></dd></div>
+                <div><dt>Услуга</dt><dd data-review="ServiceId"></dd></div>
+                <div><dt>Количество</dt><dd data-review="Quantity"></dd></div>
+                <div><dt>Цвят</dt><dd data-review="Color"></dd></div>
+                <div class="span-all"><dt>Бележки</dt><dd class="preserve-lines" data-review="Notes"></dd></div>
+            </dl>
+            <p>След изпращане оператор ще прегледа заявката за изработка.</p>
+            <div class="form-actions">
+                <button class="button" type="button" data-back data-wizard-only hidden>← Назад</button>
+                <button class="button button-primary" type="submit">Подай заявка</button>
+            </div>
+        </section>
+    </form>
+</div>
+
+@section Scripts {
+    <script type="module" src="~/js/request-configurator.js" asp-append-version="true"></script>
+}

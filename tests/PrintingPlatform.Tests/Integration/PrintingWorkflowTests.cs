@@ -26,6 +26,83 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         """);
 
     [Fact]
+    public async Task HomeLoadsARealDemoModelAndRoleAppropriateActions()
+    {
+        using var guest = app.NewClient();
+        using var customer = await app.LoginAsync(RoleNames.Customer);
+        using var staff = await app.LoginAsync(RoleNames.Operator);
+        using var admin = await app.LoginAsync(RoleNames.Administrator);
+        foreach (var (client, target) in new[]
+        {
+            (guest, "/Identity/Account/Login?returnUrl="),
+            (customer, "/Requests/Create"),
+            (staff, "/Operator/Workflow"),
+            (admin, "/Admin")
+        })
+        {
+            var html = WebUtility.HtmlDecode(await client.GetStringAsync("/"));
+            Assert.Contains($"href=\"{target}", html);
+            Assert.Contains("data-stl-source=\"/models/studio-flange.stl\"", html);
+            Assert.Contains("Проследи изработката", html);
+        }
+
+        using var sample = await guest.GetAsync("/models/studio-flange.stl");
+        Assert.Equal(HttpStatusCode.OK, sample.StatusCode);
+        Assert.Equal("model/stl", sample.Content.Headers.ContentType?.MediaType);
+        var bytes = await sample.Content.ReadAsByteArrayAsync();
+        uint facets = BinaryPrimitives.ReadUInt32LittleEndian(bytes.AsSpan(80, 4));
+        Assert.True(facets > 100);
+        Assert.Equal(84L + 50L * facets, bytes.LongLength);
+    }
+
+    [Fact]
+    public async Task FilteredBoardSeparatesQuotedRequestsAndConfirmedOrdersAndArchivesCancellation()
+    {
+        var (owner, _) = await app.RegisterAsync();
+        using var customer = owner;
+        using var staff = await app.LoginAsync(RoleNames.Operator);
+        var request = await CreateRequestAsync(customer);
+        var filter = $"/Operator/Workflow?search={Uri.EscapeDataString(request.Title)}&material={request.MaterialId}";
+        var requestTarget = $"/Operator/Workflow/RequestDetails/{request.Id}";
+        string board = WebUtility.HtmlDecode(await staff.GetStringAsync(filter));
+        Assert.Contains("Заявки (1) · Поръчки (0)", board);
+        Assert.Contains(requestTarget, board);
+        Assert.Contains("data-status=\"Submitted\"", board);
+
+        var quote = await SendQuoteAsync(staff, request.Id);
+        board = WebUtility.HtmlDecode(await staff.GetStringAsync(filter));
+        Assert.Contains("data-status=\"Quoted\"", board);
+        string acceptToken = await WorkflowApplication.GetTokenAsync(customer, $"/Quotes/Details/{quote.Id}");
+        using var accepted = await WorkflowApplication.PostAsync(customer, $"/Quotes/Accept/{quote.Id}", acceptToken);
+        Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+
+        var order = await ReadOrderAsync(quote.Id);
+        string operatorOrder = $"/Operator/Workflow/OrderDetails/{order.Id}";
+        board = WebUtility.HtmlDecode(await staff.GetStringAsync(filter));
+        Assert.Contains("Заявки (1) · Поръчки (1)", board);
+        Assert.Contains(operatorOrder, board);
+        Assert.Contains("Потвърдени поръчки за започване", board);
+        Assert.Contains("data-status=\"Confirmed\"", board);
+
+        string changeToken = await WorkflowApplication.GetTokenAsync(staff, operatorOrder);
+        using var cancelled = await WorkflowApplication.PostAsync(staff, $"/Operator/Workflow/ChangeStatus/{order.Id}",
+            changeToken, ("nextStatus", "Cancelled"));
+        Assert.Equal(HttpStatusCode.Redirect, cancelled.StatusCode);
+
+        string details = WebUtility.HtmlDecode(await customer.GetStringAsync($"/Orders/Details/{order.Id}"));
+        Assert.Contains("Поръчката е отменена.", details);
+        Assert.DoesNotContain("aria-current=\"step\"", details);
+        Assert.Equal(4, details.Split("<time ", StringSplitOptions.None).Length - 1);
+        Assert.DoesNotContain("name=\"nextStatus\"", details);
+        board = WebUtility.HtmlDecode(await staff.GetStringAsync(filter));
+        Assert.Contains("data-status=\"Cancelled\"", board);
+        Assert.Contains(operatorOrder, board);
+        string noResults = WebUtility.HtmlDecode(await staff.GetStringAsync("/Operator/Workflow?search=no-record-expected"));
+        Assert.Contains("Заявки (0) · Поръчки (0)", noResults);
+        Assert.DoesNotContain(requestTarget, noResults);
+    }
+
+    [Fact]
     public async Task RegistrationAndLoginUseTheSiteLayout()
     {
         using var client = app.NewClient();
@@ -85,11 +162,18 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         Assert.Equal(4, quote.ProductionDays);
         string acceptPath = $"/Quotes/Accept/{quote.Id}";
         string token = await WorkflowApplication.GetTokenAsync(customer, $"/Quotes/Details/{quote.Id}");
+        string offer = WebUtility.HtmlDecode(await customer.GetStringAsync($"/Quotes/Details/{quote.Id}"));
+        Assert.Contains("data-status=\"Valid\"", offer);
+        Assert.Contains($"data-stl-source=\"{downloadPath}\"", offer);
+        Assert.Contains("Приеми офертата", offer);
         using var first = await WorkflowApplication.PostAsync(customer, acceptPath, token);
         using var second = await WorkflowApplication.PostAsync(customer, acceptPath, token);
         Assert.Equal(HttpStatusCode.Redirect, first.StatusCode);
         Assert.Equal(first.StatusCode, second.StatusCode);
         Assert.Equal(first.Headers.Location, second.Headers.Location);
+        string acceptedOffer = WebUtility.HtmlDecode(await customer.GetStringAsync($"/Quotes/Details/{quote.Id}"));
+        Assert.Contains("data-status=\"Accepted\"", acceptedOffer);
+        Assert.DoesNotContain("Приеми офертата", acceptedOffer);
 
         var order = await ReadOrderAsync(quote.Id);
         Assert.Equal(RequestStatus.Converted, order.Quote.PrintRequest.Status);
@@ -117,7 +201,8 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
             order.History.OrderBy(entry => entry.Id).Select(entry => entry.Status));
         Assert.Contains("История на статусите", details);
         Assert.Contains("InProduction", details);
-        Assert.Contains("Completed", details);
+        Assert.Contains("data-stage=\"Completed\" aria-current=\"step\"", details);
+        Assert.DoesNotContain("name=\"nextStatus\"", details);
     }
 
     [Fact]
@@ -139,6 +224,8 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         Assert.Contains(request.Title, list);
         Assert.Contains($"<dd>{catalog.Material}</dd>", list);
         Assert.Contains($"<dd>{catalog.Service}</dd>", list);
+        Assert.Contains($"<dd>{request.Quantity}</dd>", list);
+        Assert.Contains($"data-stl-thumbnail=\"/ModelFiles/Download/{Assert.Single(request.Files).Id}\"", list);
         Assert.Contains(">Подадена</span>", list);
         Assert.Contains($"href=\"/Requests/Details/{request.Id}\"", list);
         Assert.DoesNotContain("Все още нямате заявки", list);
@@ -203,6 +290,9 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
             return await db.SaveChangesAsync();
         });
 
+        string offer = WebUtility.HtmlDecode(await customer.GetStringAsync($"/Quotes/Details/{quote.Id}"));
+        Assert.Contains("data-status=\"Expired\"", offer);
+        Assert.DoesNotContain("Приеми офертата", offer);
         string token = await WorkflowApplication.GetTokenAsync(customer, "/Requests/Create");
         using var response = await WorkflowApplication.PostAsync(customer, $"/Quotes/Accept/{quote.Id}", token);
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
@@ -279,7 +369,11 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         };
         using var response = await SubmitAsync(customer, title, materialId, serviceId, fileName, bytes);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("validation-summary-errors", await response.Content.ReadAsStringAsync());
+        string html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("validation-summary-errors", html);
+        Assert.Contains("id=\"file-error\"", html);
+        Assert.Contains("Качете валиден ASCII или binary STL файл", html);
+        Assert.Contains($"value=\"{title}\"", html);
         Assert.False(await app.QueryAsync(db => db.PrintRequests.AnyAsync(item => item.Title == title)));
     }
 

@@ -24,6 +24,8 @@ public class RequestsController(PrintingRepository repository, PrintingWorkflow 
             Title = item.Title,
             MaterialName = item.Material.Name,
             ServiceName = item.PrintService.Name,
+            Quantity = item.Quantity,
+            FileId = item.Files.OrderBy(file => file.Id).FirstOrDefault()?.Id,
             Status = item.Status
         }).ToList());
     }
@@ -59,10 +61,21 @@ public class RequestsController(PrintingRepository repository, PrintingWorkflow 
                 return RedirectToAction(nameof(Details), new { id = result.Id });
             }
 
-            ModelState.AddModelError(string.Empty, result.Error!);
+            ModelState.AddModelError(result.Outcome == WorkflowOutcome.InvalidModelFile ? nameof(model.ModelFile) : string.Empty,
+                result.Error!);
         }
 
         await LoadOptionsAsync(model);
+        if (model.MaterialId > 0 && !model.Materials.Any(item => item.Value == model.MaterialId.ToString()))
+        {
+            ModelState.AddModelError(nameof(model.MaterialId), "Изберете активен материал.");
+        }
+
+        if (model.ServiceId > 0 && !model.Services.Any(item => item.Value == model.ServiceId.ToString()))
+        {
+            ModelState.AddModelError(nameof(model.ServiceId), "Изберете активна услуга.");
+        }
+
         return View(model);
     }
 

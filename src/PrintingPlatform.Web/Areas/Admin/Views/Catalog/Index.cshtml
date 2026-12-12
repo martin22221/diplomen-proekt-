@@ -1,18 +1,32 @@
 @using PrintingPlatform.Web.Services
 @model PrintingPlatform.Web.ViewModels.Admin.CatalogListViewModel
 
-<h1>@(Model.Kind == CatalogKind.Material ? "Управление на материали" : "Управление на услуги")</h1>
-<p><a asp-action="Edit" asp-route-kind="@Model.Kind">Добави запис</a></p>
+<div class="page-heading">
+    <a class="back-link" asp-controller="Dashboard" asp-action="Index">← Администрация</a>
+    <div class="heading-actions">
+        <h1>@(Model.Kind == CatalogKind.Material ? "Управление на материали" : "Управление на услуги")</h1>
+        <a class="button button-primary" asp-action="Edit" asp-route-kind="@Model.Kind">Добави запис</a>
+    </div>
+</div>
 @if (Model.Items.Count == 0)
 {
-    <p>Няма записи.</p>
+    <section class="panel empty-state"><h2>Няма записи</h2></section>
 }
-<ul>
-    @foreach (var item in Model.Items)
-    {
-        <li>
-            <a asp-action="Edit" asp-route-kind="@Model.Kind" asp-route-id="@item.Id">@item.Name</a>
-            · @(item.IsActive ? "Активен" : "Неактивен")
-        </li>
-    }
-</ul>
+else
+{
+    <div class="table-panel">
+        <table>
+            <thead><tr><th scope="col">Име</th><th scope="col">Статус</th><th scope="col">Действие</th></tr></thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <th scope="row">@item.Name</th>
+                        <td><span class="status" data-status="@(item.IsActive ? "Active" : "Inactive")">@(item.IsActive ? "Активен" : "Неактивен")</span></td>
+                        <td><a asp-action="Edit" asp-route-kind="@Model.Kind" asp-route-id="@item.Id" aria-label="Редактирай @item.Name">Редактирай</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

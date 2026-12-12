@@ -1,0 +1,12 @@
+@using PrintingPlatform.Web.ViewModels
+@model ThumbnailModel
+@{
+    var source = Model.FileId.HasValue ? Url.Action("Download", "ModelFiles", new { area = "", id = Model.FileId.Value }) : null;
+}
+<div class="model-thumb" data-stl-thumbnail="@source">
+    <img alt="Миниатюра на STL модела" hidden />
+    <div data-thumb-placeholder>
+        <span class="model-glyph" aria-hidden="true"></span>
+        <span data-thumb-status>@(source is null ? "Няма STL файл" : "STL модел")</span>
+    </div>
+</div>

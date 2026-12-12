@@ -16,9 +16,23 @@ namespace PrintingPlatform.Web.Areas.Operator.Controllers;
 public sealed class WorkflowController(PrintingRepository repository, PrintingWorkflow workflow) : Controller
 {
     [HttpGet]
-    public async Task<IActionResult> Index()
+    public async Task<IActionResult> Index(string? search, int? material, int? service)
     {
-        return View(new WorkflowDashboardViewModel(await repository.RequestsAsync(), await repository.OrdersAsync()));
+        var requests = await repository.RequestsAsync(includeCatalog: true);
+        var orders = await repository.OrdersAsync();
+        var query = search?.Trim();
+        bool Matches(PrintRequest request, int recordId) =>
+            (!material.HasValue || request.MaterialId == material) &&
+            (!service.HasValue || request.PrintServiceId == service) &&
+            (string.IsNullOrEmpty(query) || request.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+             (int.TryParse(query.TrimStart('#', '№').Trim(), out var number) && number == recordId));
+
+        return View(new WorkflowDashboardViewModel(
+            requests.Where(request => Matches(request, request.Id)).ToList(),
+            orders.Where(order => Matches(order.Quote.PrintRequest, order.Id)).ToList(),
+            requests.Select(request => (Id: request.MaterialId, Name: request.Material.Name)).Distinct().OrderBy(item => item.Name).ToList(),
+            requests.Select(request => (Id: request.PrintServiceId, Name: request.PrintService.Name)).Distinct().OrderBy(item => item.Name).ToList(),
+            query, material, service));
     }
 
     [HttpGet]
@@ -85,6 +99,10 @@ public sealed class WorkflowController(PrintingRepository repository, PrintingWo
         }
 
         var result = await workflow.ChangeStatusAsync(id, nextStatus.Value, operatorId);
+        if (result.Outcome == WorkflowOutcome.Succeeded)
+        {
+            TempData["Notice"] = "Статусът на поръчката е обновен.";
+        }
         return result.Outcome switch
         {
             WorkflowOutcome.Succeeded => RedirectToAction(nameof(OrderDetails), new { id }),

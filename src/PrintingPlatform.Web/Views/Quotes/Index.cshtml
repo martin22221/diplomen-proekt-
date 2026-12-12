@@ -1,15 +1,24 @@
+@using PrintingPlatform.Web.ViewModels
 @model IReadOnlyCollection<PrintingPlatform.Web.ViewModels.Quotes.QuoteListItemViewModel>
 
-<h1>Моите оферти</h1>
-
+<div class="page-heading"><h1>Моите оферти</h1><p>Прегледайте предложенията за изработка.</p></div>
 @if (Model.Count == 0)
 {
-    <p>Няма записи за показване.</p>
+    <section class="panel empty-state"><h2>Все още нямате оферти</h2><p>Офертите се появяват тук след преглед на заявката.</p>
+        <a class="button" asp-controller="Requests" asp-action="Index">Към заявките</a>
+    </section>
 }
-
-@foreach (var item in Model)
+else
 {
-    <article>
-        <p><a asp-action="Details" asp-route-id="@item.Id">Оферта № @item.Id</a> — @item.TotalPrice @item.Currency</p>
-    </article>
+    <ul class="record-list" role="list">
+        @foreach (var item in Model)
+        {
+            <li class="panel record-row">
+                <div><p class="record-number">Оферта № @item.Id</p><h2>@item.Title</h2></div>
+                <span class="status" data-status="@item.State">@item.State.Label()</span>
+                <strong>@item.TotalPrice.ToString("0.00") @item.Currency</strong>
+                <a class="button" asp-action="Details" asp-route-id="@item.Id">Виж офертата →</a>
+            </li>
+        }
+    </ul>
 }

@@ -19,6 +19,7 @@ public class OrdersController(PrintingRepository repository) : Controller
         return View(orders.Select(item => new OrderListItemViewModel
         {
             Id = item.Id,
+            Title = item.Quote.PrintRequest.Title,
             Status = item.Status
         }).ToList());
     }

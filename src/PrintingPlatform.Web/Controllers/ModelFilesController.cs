@@ -12,6 +12,7 @@ namespace PrintingPlatform.Web.Controllers;
 public sealed class ModelFilesController(PrintingRepository repository, ModelFileStorage storage) : Controller
 {
     [HttpGet]
+    [ResponseCache(Location = ResponseCacheLocation.None, NoStore = true)]
     public async Task<IActionResult> Download(int id)
     {
         string? customerId = null;

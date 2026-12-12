@@ -1,128 +1,117 @@
-import { parseStl } from "./stl-model.js";
+import { fetchStl } from "./stl-model.js";
+import { createStlRenderer, defaultTint, initialView } from "./stl-renderer.js";
+import "./stl-thumbnails.js";
 
-const vertexSource = `#version 300 es
-layout(location = 0) in vec3 position;
-uniform vec4 rotation;
-uniform vec2 projection;
-uniform float distanceToModel;
-out vec3 viewPosition;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const demoView = { yaw: 0.28, pitch: 1.0, distance: 2.45 };
+const unavailable = "Интерактивният преглед изисква WebGL 2.";
+const colorNames = new Map(Object.entries({
+    "черен": "#393638", "черно": "#393638", "бял": "#f1e9d8", "бяло": "#f1e9d8",
+    "сив": "#a59e94", "сиво": "#a59e94", "син": "#4c8ee8", "синьо": "#4c8ee8",
+    "червен": "#e54436", "червено": "#e54436", "зелен": "#43b978", "зелено": "#43b978",
+    "жълт": "#edc343", "жълто": "#edc343", "оранжев": "#ff792b", "оранжево": "#ff792b"
+}));
 
-void main() {
-    // STL models use Z for height. The view uses Y for height.
-    vec3 point = vec3(position.x, position.z, -position.y);
-    vec3 yawed = vec3(rotation.x * point.x + rotation.y * point.z,
-                      point.y,
-                      rotation.x * point.z - rotation.y * point.x);
-    viewPosition = vec3(yawed.x,
-                        rotation.z * yawed.y - rotation.w * yawed.z,
-                        rotation.w * yawed.y + rotation.z * yawed.z);
-
-    // Perspective with a near plane at 0.1 and an infinite far plane.
-    float depth = distanceToModel - viewPosition.z;
-    gl_Position = vec4(viewPosition.xy * projection, depth - 0.2, depth);
-}`;
-
-const fragmentSource = `#version 300 es
-precision highp float;
-in vec3 viewPosition;
-out vec4 color;
-
-void main() {
-    // Derive a flat normal from the triangle even if the file supplies a zero normal.
-    vec3 normal = normalize(cross(dFdx(viewPosition), dFdy(viewPosition)));
-    vec3 light = normalize(vec3(-0.45, 0.65, 1.0));
-    float shade = 0.48 + 0.52 * abs(dot(normal, light));
-    color = vec4(vec3(0.43, 0.78, 0.97) * shade, 1.0);
-}`;
-
-const initialView = { yaw: -0.45, pitch: -0.55, distance: 3.4 };
-
-function createProgram(gl) {
-    const program = gl.createProgram();
-    for (const [type, source] of [[gl.VERTEX_SHADER, vertexSource], [gl.FRAGMENT_SHADER, fragmentSource]]) {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, source);
-        gl.compileShader(shader);
-        gl.attachShader(program, shader);
-        gl.deleteShader(shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        gl.deleteProgram(program);
-        throw new Error("Could not initialize STL shaders");
-    }
-    return program;
+function tint(value) {
+    const normalized = value?.trim().toLowerCase();
+    const hex = colorNames.get(normalized) ?? normalized;
+    return /^#[0-9a-f]{6}$/.test(hex ?? "")
+        ? [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+        : defaultTint;
 }
 
-function createRenderer(canvas, positions) {
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: true });
-    if (!gl) {
-        throw new Error("WebGL 2 is unavailable");
+function bindPreview(preview) {
+    const canvas = preview.querySelector("canvas");
+    const status = preview.querySelector("[data-stl-status]");
+    const fallback = preview.querySelector("[data-stl-fallback], [data-stl-placeholder]");
+    const controls = [...preview.querySelectorAll("[data-stl-controls]")];
+    const isDemo = Boolean(preview.querySelector("[data-stl-fallback]"));
+    const home = isDemo ? demoView : initialView;
+    const view = { ...home };
+    const modeButtons = [...preview.querySelectorAll("[data-stl-mode]")];
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    let renderer;
+    let pointer;
+    let frame = 0;
+    let motion;
+    let loaded = false;
+    let wire = false;
+    let color = tint(preview.dataset.stlColor);
+
+    function render() {
+        if (loaded && !frame) frame = requestAnimationFrame(draw);
     }
 
-    const program = createProgram(gl);
-    const buffer = gl.createBuffer();
-    const vertexCount = positions.length / 3;
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, positions, gl.STATIC_DRAW);
-    if (gl.getError() !== gl.NO_ERROR) {
-        gl.deleteBuffer(buffer);
-        gl.deleteProgram(program);
-        throw new Error("Could not upload STL geometry");
-    }
-
-    gl.useProgram(program);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-    gl.enable(gl.DEPTH_TEST);
-    gl.clearColor(0.078, 0.137, 0.2, 1);
-
-    const rotation = gl.getUniformLocation(program, "rotation");
-    const projection = gl.getUniformLocation(program, "projection");
-    const distance = gl.getUniformLocation(program, "distanceToModel");
-
-    return view => {
+    function draw(now) {
+        frame = 0;
+        if (!loaded) return;
+        if (motion) {
+            const t = reducedMotion.matches ? 1 : Math.min(1, (now - motion.started) / 270);
+            const share = 1 - (1 - t) ** 3;
+            for (const key of ["yaw", "pitch", "distance"]) {
+                view[key] = motion.from[key] + (motion.to[key] - motion.from[key]) * share;
+            }
+            if (t === 1) motion = undefined;
+        }
         const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
         const width = Math.max(1, Math.round(canvas.clientWidth * pixelRatio));
         const height = Math.max(1, Math.round(canvas.clientHeight * pixelRatio));
-        if (canvas.width !== width || canvas.height !== height) {
-            canvas.width = width;
-            canvas.height = height;
+        if (canvas.width !== width) canvas.width = width;
+        if (canvas.height !== height) canvas.height = height;
+        renderer.draw(view, color, wire, isDemo);
+        if (motion) render();
+    }
+
+    function moveTo(target) {
+        if (reducedMotion.matches) {
+            motion = undefined;
+            Object.assign(view, target);
+        } else {
+            motion = { from: { ...view }, to: target, started: performance.now() };
         }
-
-        const scale = 2.0 * Math.min(gl.drawingBufferWidth, gl.drawingBufferHeight);
-        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        gl.uniform2f(projection, scale / gl.drawingBufferWidth, scale / gl.drawingBufferHeight);
-        gl.uniform4f(rotation, Math.cos(view.yaw), Math.sin(view.yaw), Math.cos(view.pitch), Math.sin(view.pitch));
-        gl.uniform1f(distance, view.distance);
-        gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
-    };
-}
-
-function bindControls(preview, canvas, draw, onContextLoss) {
-    const view = { ...initialView };
-    let pointer;
-    let frame = 0;
-
-    function render() {
-        if (!frame) {
-            frame = requestAnimationFrame(() => {
-                frame = 0;
-                draw(view);
-            });
-        }
+        render();
     }
 
     function rotate(dx, dy) {
+        motion = undefined;
         view.yaw += dx;
         view.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, view.pitch + dy));
         render();
     }
 
     function zoom(factor) {
-        view.distance = Math.max(1.25, Math.min(12, view.distance * factor));
+        motion = undefined;
+        view.distance = Math.max(1.35, Math.min(10, view.distance * factor));
         render();
+    }
+
+    function hide(message) {
+        loaded = false;
+        motion = undefined;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        canvas.hidden = true;
+        fallback.hidden = false;
+        controls.forEach(item => { item.hidden = true; });
+        status.textContent = message;
+        renderer?.clear();
+    }
+
+    function show(positions) {
+        try {
+            renderer ??= createStlRenderer(canvas);
+            renderer.load(positions);
+            loaded = true;
+            fallback.hidden = true;
+            canvas.hidden = false;
+            controls.forEach(item => { item.hidden = false; });
+            status.textContent = "";
+            Object.assign(view, home, { distance: home.distance * 1.12 });
+            moveTo(home);
+        } catch {
+            hide(unavailable);
+        }
     }
 
     canvas.addEventListener("pointerdown", event => {
@@ -130,29 +119,23 @@ function bindControls(preview, canvas, draw, onContextLoss) {
             canvas.setPointerCapture(event.pointerId);
             pointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
         }
-    });
+    }, options);
     canvas.addEventListener("pointermove", event => {
-        if (pointer?.id === event.pointerId) {
-            rotate((event.clientX - pointer.x) * 0.01, (event.clientY - pointer.y) * 0.01);
-            pointer.x = event.clientX;
-            pointer.y = event.clientY;
-        }
-    });
-    canvas.addEventListener("lostpointercapture", event => {
-        if (pointer?.id === event.pointerId) {
-            pointer = undefined;
-        }
-    });
+        if (pointer?.id !== event.pointerId) return;
+        rotate((event.clientX - pointer.x) * .01, (event.clientY - pointer.y) * .01);
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+    }, options);
+    canvas.addEventListener("lostpointercapture", () => { pointer = undefined; }, options);
     canvas.addEventListener("wheel", event => {
-        if (!event.ctrlKey && event.deltaY !== 0) {
+        if (!event.ctrlKey && event.deltaY && document.activeElement === canvas) {
             event.preventDefault();
-            zoom(event.deltaY < 0 ? 0.9 : 1 / 0.9);
+            zoom(event.deltaY < 0 ? .9 : 1 / .9);
         }
-    }, { passive: false });
-
+    }, { ...options, passive: false });
     const arrowKeys = new Map([
-        ["ArrowLeft", [-0.12, 0]], ["ArrowRight", [0.12, 0]],
-        ["ArrowUp", [0, -0.12]], ["ArrowDown", [0, 0.12]]
+        ["ArrowLeft", [-.12, 0]], ["ArrowRight", [.12, 0]],
+        ["ArrowUp", [0, -.12]], ["ArrowDown", [0, .12]]
     ]);
     canvas.addEventListener("keydown", event => {
         const direction = arrowKeys.get(event.key);
@@ -160,63 +143,51 @@ function bindControls(preview, canvas, draw, onContextLoss) {
             event.preventDefault();
             rotate(...direction);
         }
-    });
+    }, options);
 
-    preview.querySelector('[data-stl-zoom="in"]').addEventListener("click", () => zoom(0.8));
-    preview.querySelector('[data-stl-zoom="out"]').addEventListener("click", () => zoom(1.25));
-    preview.querySelector("[data-stl-reset]").addEventListener("click", () => {
-        Object.assign(view, initialView);
+    modeButtons.forEach(button => button.addEventListener("click", () => {
+        wire = button.dataset.stlMode === "wire";
+        modeButtons.forEach(item => item.setAttribute("aria-pressed", String(item === button)));
         render();
-    });
+    }, options));
+    preview.querySelector('[data-stl-zoom="in"]').addEventListener("click", () => zoom(.83), options);
+    preview.querySelector('[data-stl-zoom="out"]').addEventListener("click", () => zoom(1.2), options);
+    preview.querySelector("[data-stl-reset]").addEventListener("click", () => {
+        view.yaw = home.yaw + Math.atan2(Math.sin(view.yaw - home.yaw), Math.cos(view.yaw - home.yaw));
+        moveTo(home);
+    }, options);
 
-    const resizeObserver = new ResizeObserver(render);
-    resizeObserver.observe(canvas);
+    const observer = new ResizeObserver(render);
+    observer.observe(canvas);
     canvas.addEventListener("webglcontextlost", () => {
-        resizeObserver.disconnect();
+        hide("3D прегледът е прекъснат. Презаредете страницата, за да опитате отново.");
+    }, options);
+    addEventListener("pagehide", event => {
+        if (event.persisted) return;
+        events.abort();
+        observer.disconnect();
         cancelAnimationFrame(frame);
-        onContextLoss();
-    });
-    render();
-}
+        renderer?.dispose();
+    }, options);
 
-async function loadPreview(preview) {
-    const status = preview.querySelector("[data-stl-status]");
-    const viewer = preview.querySelector("[data-stl-viewer]");
-    const link = preview.querySelector("[data-stl-download]");
-    const canvas = viewer.querySelector("canvas");
-    status.textContent = "Зареждане на 3D модела…";
+    preview.addEventListener("studio:upload", event => {
+        if (event.detail.positions) show(event.detail.positions);
+        else hide(event.detail.message);
+    }, options);
+    preview.addEventListener("studio:color", event => {
+        color = tint(event.detail);
+        render();
+    }, options);
 
-    let contents;
-    try {
-        const response = await fetch(link.href, { cache: "no-store", redirect: "error" });
-        if (!response.ok || response.headers.get("Content-Type") !== "application/octet-stream") {
-            throw new Error("Could not download STL");
-        }
-        contents = await response.arrayBuffer();
-    } catch {
-        status.textContent = "STL файлът не може да се зареди. Проверете дали още имате достъп до заявката.";
-        return;
-    }
+    if (preview.hasAttribute("data-stl-upload")) preview.hidden = false;
 
-    let positions;
-    try {
-        positions = parseStl(contents);
-    } catch {
-        status.textContent = "STL моделът е невалиден или не съдържа повърхност за показване.";
-        return;
-    }
-
-    try {
-        const draw = createRenderer(canvas, positions);
-        bindControls(preview, canvas, draw, () => {
-            viewer.hidden = true;
-            status.textContent = "3D прегледът е прекъснат. Презаредете страницата, за да опитате отново.";
+    const source = preview.dataset.stlSource;
+    if (source) {
+        status.textContent = "Зареждане на STL модела…";
+        fetchStl(source, options.signal).then(show).catch(() => {
+            if (!options.signal.aborted) hide("STL моделът не може да се зареди или покаже.");
         });
-        viewer.hidden = false;
-        status.textContent = "";
-    } catch {
-        status.textContent = "Браузърът не можа да покаже 3D модела. За преглед е необходим WebGL 2.";
     }
 }
 
-document.querySelectorAll("[data-stl-preview]").forEach(loadPreview);
+document.querySelectorAll("[data-stl-preview]").forEach(bindPreview);

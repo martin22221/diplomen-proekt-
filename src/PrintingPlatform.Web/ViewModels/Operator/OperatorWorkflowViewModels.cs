@@ -3,7 +3,14 @@ using PrintingPlatform.Web.Models;
 
 namespace PrintingPlatform.Web.ViewModels.Operator;
 
-public sealed record WorkflowDashboardViewModel(IReadOnlyList<PrintRequest> Requests, IReadOnlyList<Order> Orders);
+public sealed record WorkflowDashboardViewModel(
+    IReadOnlyList<PrintRequest> Requests,
+    IReadOnlyList<Order> Orders,
+    IReadOnlyList<(int Id, string Name)> Materials,
+    IReadOnlyList<(int Id, string Name)> Services,
+    string? Search,
+    int? Material,
+    int? Service);
 
 public sealed class OperatorRequestViewModel
 {

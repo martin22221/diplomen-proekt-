@@ -12,5 +12,9 @@ public class PrintRequestListItemViewModel
 
     public string ServiceName { get; set; } = string.Empty;
 
+    public int Quantity { get; set; }
+
+    public int? FileId { get; set; }
+
     public RequestStatus Status { get; set; }
 }

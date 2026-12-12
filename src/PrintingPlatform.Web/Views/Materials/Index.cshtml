@@ -1,16 +1,28 @@
+@using PrintingPlatform.Web.ViewModels
 @model IReadOnlyCollection<PrintingPlatform.Web.ViewModels.Materials.MaterialListItemViewModel>
 
-<h1>Материали</h1>
-
+<div class="page-heading">
+    <h1>Материали</h1>
+    <p>Разгледайте каталога. Един и същ демонстрационен детайл придружава всеки материал.</p>
+</div>
 @if (Model.Count == 0)
 {
-    <p>Няма записи за показване.</p>
+    <section class="panel empty-state"><h2>Няма активни материали</h2></section>
 }
-
-@foreach (var item in Model)
+else
 {
-    <article>
-        <h2>@item.Name</h2>
-        <p>@item.Description</p>
-    </article>
+    <div class="card-grid">
+        @foreach (var item in Model)
+        {
+            <article class="project-card">
+                <div class="model-thumb">
+                    <img src="@Url.Content(StudioPresentation.SampleImage)" alt="Демонстрационен фланец" loading="lazy" />
+                </div>
+                <div class="card-body">
+                    <h2>@item.Name</h2>
+                    <p class="preserve-lines">@(string.IsNullOrWhiteSpace(item.Description) ? "Подробностите за материала се уточняват при преглед на заявката." : item.Description)</p>
+                </div>
+            </article>
+        }
+    </div>
 }

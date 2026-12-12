@@ -1,0 +1,25 @@
+@using PrintingPlatform.Web.Models
+@using PrintingPlatform.Web.ViewModels
+@model ValueTuple<PrintRequest, Order?>
+@{
+    var (request, order) = Model;
+    var fileId = request.Files.OrderBy(file => file.Id).FirstOrDefault()?.Id;
+    var status = order?.Status.ToString() ?? request.Status.ToString();
+    var label = order?.Status.Label() ?? request.Status.Label();
+}
+<article class="project-card">
+    <partial name="/Views/Shared/_ModelThumbnail.cshtml" model="new ThumbnailModel(fileId)" />
+    <div class="card-body">
+        <div class="record-meta">
+            <span class="record-number">@(order is null ? "Заявка" : "Поръчка") № @(order?.Id ?? request.Id)</span>
+            <span class="status" data-status="@status">@label</span>
+        </div>
+        <h3>@request.Title</h3>
+        <dl class="facts">
+            <div><dt>Материал</dt><dd>@request.Material.Name</dd></div>
+            <div><dt>Услуга</dt><dd>@request.PrintService.Name</dd></div>
+            <div><dt>Количество</dt><dd>@request.Quantity</dd></div>
+        </dl>
+        <a class="button" asp-action="@(order is null ? "RequestDetails" : "OrderDetails")" asp-route-id="@(order?.Id ?? request.Id)">Виж детайли →</a>
+    </div>
+</article>

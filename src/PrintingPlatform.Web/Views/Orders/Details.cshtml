@@ -1,28 +1,93 @@
+@using PrintingPlatform.Web.Models
+@using PrintingPlatform.Web.ViewModels
 @model PrintingPlatform.Web.ViewModels.Orders.OrderDetailsViewModel
-
-<h1>Поръчка № @Model.Order.Id</h1>
-<p>@Model.Order.Quote.PrintRequest.Title</p>
-<p>Договорена цена: @Model.Order.AgreedTotal.ToString("0.00") @Model.Order.Currency</p>
-<p>Текущ статус: <strong>@Model.Order.Status</strong></p>
-
-@if (Model.NextStatuses.Count > 0)
-{
-    <form asp-area="Operator" asp-controller="Workflow" asp-action="ChangeStatus" asp-route-id="@Model.Order.Id" method="post">
-        <label for="nextStatus">Следващ статус</label>
-        <select id="nextStatus" name="nextStatus" required>
-            @foreach (var status in Model.NextStatuses)
-            {
-                <option value="@status">@status</option>
-            }
-        </select>
-        <button type="submit">Промени статуса</button>
-    </form>
+@{
+    var order = Model.Order;
+    var request = order.Quote.PrintRequest;
+    var operatorView = ViewContext.RouteData.Values["area"] as string == "Operator";
+    var history = order.History.OrderBy(item => item.ChangedAt).ThenBy(item => item.Id).ToList();
+    var cancelled = order.Status == OrderStatus.Cancelled;
+    OrderStatus[] stages = [OrderStatus.Confirmed, OrderStatus.InProduction, OrderStatus.Ready, OrderStatus.Completed];
 }
 
-<h2>История на статусите</h2>
-<ol>
-    @foreach (var entry in Model.Order.History.OrderBy(item => item.ChangedAt).ThenBy(item => item.Id))
+<div class="page-heading">
+    @if (operatorView)
     {
-        <li>@entry.Status — @entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</li>
+        <a class="back-link" asp-area="Operator" asp-controller="Workflow" asp-action="Index">← Към работното място</a>
     }
-</ol>
+    else
+    {
+        <a class="back-link" asp-area="" asp-controller="Orders" asp-action="Index">← Моите поръчки</a>
+    }
+    <p class="record-number">Поръчка № @order.Id</p>
+    <div class="heading-actions"><h1>@request.Title</h1><span class="status" data-status="@order.Status">@order.Status.Label()</span></div>
+    <p>Договорена цена <strong>@order.AgreedTotal.ToString("0.00") @order.Currency</strong></p>
+</div>
+@if (TempData["Notice"] is string notice)
+{
+    <p class="notice" role="status">@notice</p>
+}
+<section class="panel order-progress">
+    <h2>Проследяване на изработката</h2>
+    @if (cancelled)
+    {
+        var entry = history.FirstOrDefault(item => item.Status == OrderStatus.Cancelled);
+        <p class="notice notice-danger">
+            Поръчката е отменена.
+            @if (entry is not null)
+            {
+                <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</time>
+            }
+        </p>
+    }
+    <ol class="timeline" role="list">
+        @foreach (var stage in stages)
+        {
+            var entry = history.FirstOrDefault(item => item.Status == stage);
+            var active = order.Status == stage;
+            <li class="timeline-step @(entry is not null ? "is-reached" : "")" data-stage="@stage" aria-current="@(active ? "step" : null)">
+                <span class="timeline-marker" aria-hidden="true">@(entry is not null && !active ? "✓" : "")</span>
+                <strong>@stage.Label()</strong>
+                @if (entry is not null)
+                {
+                    <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</time>
+                }
+            </li>
+        }
+    </ol>
+</section>
+@if (Model.NextStatuses.Count > 0)
+{
+    <section class="panel panel-spaced">
+        <h2>Управление на поръчката</h2>
+        <form class="inline-form" asp-area="Operator" asp-controller="Workflow" asp-action="ChangeStatus" asp-route-id="@order.Id" method="post">
+            <div class="field">
+                <label for="nextStatus">Следващ статус</label>
+                <select id="nextStatus" name="nextStatus" required>
+                    @foreach (var status in Model.NextStatuses)
+                    {
+                        <option value="@status">@status.Label()</option>
+                    }
+                </select>
+            </div>
+            <button class="button button-primary" type="submit">Промени статуса</button>
+        </form>
+    </section>
+}
+<section class="panel panel-spaced">
+    <h2>История на статусите</h2>
+    @if (history.Count == 0)
+    {
+        <p>Няма записани промени.</p>
+    }
+    else
+    {
+        <ol class="history-list">
+            @foreach (var entry in history)
+            {
+                <li><span class="status" data-status="@entry.Status">@entry.Status.Label()</span>
+                    <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</time></li>
+            }
+        </ol>
+    }
+</section>

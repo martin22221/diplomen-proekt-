@@ -1,25 +1,42 @@
 @model PrintingPlatform.Web.ViewModels.Operator.OperatorRequestViewModel
 
-<h1>Заявка № @Model.Request.Id</h1>
-<partial name="/Views/Shared/_RequestSummary.cshtml" model="Model.Request" />
+<div class="page-heading">
+    <a class="back-link" asp-action="Index">← Към работното място</a>
+    <p class="record-number">Заявка № @Model.Request.Id</p>
+    <h1>@Model.Request.Title</h1>
+</div>
 @if (TempData["Notice"] is string notice)
 {
-    <p role="status">@notice</p>
+    <p class="notice" role="status">@notice</p>
 }
-<div asp-validation-summary="All"></div>
+<partial name="/Views/Shared/_RequestSummary.cshtml" model="Model.Request" />
+<div asp-validation-summary="All" role="alert"></div>
 @if (Model.CanQuote)
 {
-    <h2>Нова оферта</h2>
-    <form asp-action="Quote" asp-route-id="@Model.Request.Id" method="post">
-        <label asp-for="Offer.TotalPrice"></label>
-        <input asp-for="Offer.TotalPrice" inputmode="decimal" required />
-        <label asp-for="Offer.ProductionDays"></label>
-        <input asp-for="Offer.ProductionDays" type="number" min="1" max="365" required />
-        <label asp-for="Offer.ValidForDays"></label>
-        <input asp-for="Offer.ValidForDays" type="number" min="1" max="365" required />
-        <label asp-for="Offer.Notes"></label>
-        <textarea asp-for="Offer.Notes" maxlength="2000"></textarea>
-        <button type="submit">Изпрати офертата</button>
+    <form class="panel panel-spaced studio-form" asp-action="Quote" asp-route-id="@Model.Request.Id" method="post">
+        <h2>Нова оферта</h2>
+        <div class="field-grid">
+            <div class="field">
+                <label asp-for="Offer.TotalPrice"></label>
+                <input asp-for="Offer.TotalPrice" inputmode="decimal" required aria-describedby="price-error" />
+                <span asp-validation-for="Offer.TotalPrice" id="price-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Offer.ProductionDays"></label>
+                <input asp-for="Offer.ProductionDays" type="number" min="1" max="365" required aria-describedby="production-error" />
+                <span asp-validation-for="Offer.ProductionDays" id="production-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Offer.ValidForDays"></label>
+                <input asp-for="Offer.ValidForDays" type="number" min="1" max="365" required aria-describedby="valid-error" />
+                <span asp-validation-for="Offer.ValidForDays" id="valid-error"></span>
+            </div>
+        </div>
+        <div class="field">
+            <label asp-for="Offer.Notes"></label>
+            <textarea asp-for="Offer.Notes" maxlength="2000" aria-describedby="offer-notes-error"></textarea>
+            <span asp-validation-for="Offer.Notes" id="offer-notes-error"></span>
+        </div>
+        <button class="button button-primary" type="submit">Изпрати офертата</button>
     </form>
 }
-<p><a asp-action="Index">Към работното място</a></p>

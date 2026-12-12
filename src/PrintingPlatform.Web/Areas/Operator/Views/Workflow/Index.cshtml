@@ -1,25 +1,109 @@
+@using PrintingPlatform.Web.Models
 @model PrintingPlatform.Web.ViewModels.Operator.WorkflowDashboardViewModel
-
-<h1>Работно място на оператора</h1>
-<h2>Заявки</h2>
-@if (Model.Requests.Count == 0)
-{
-    <p>Няма заявки.</p>
-}
-<ul>
-    @foreach (var item in Model.Requests)
+@{
+    var lanes = new[]
     {
-        <li><a asp-action="RequestDetails" asp-route-id="@item.Id">№ @item.Id · @item.Title</a> — @item.Status</li>
-    }
-</ul>
-<h2>Поръчки</h2>
-@if (Model.Orders.Count == 0)
-{
-    <p>Няма поръчки.</p>
+        new { Title = "За преглед", Requests = Model.Requests.Where(item => item.Status is RequestStatus.Submitted or RequestStatus.UnderReview).ToList(),
+            Orders = new List<Order>() },
+        new { Title = "Очакват приемане", Requests = Model.Requests.Where(item => item.Status == RequestStatus.Quoted).ToList(),
+            Orders = new List<Order>() },
+        new { Title = "В изработка", Requests = new List<PrintRequest>(),
+            Orders = Model.Orders.Where(item => item.Status == OrderStatus.InProduction).ToList() },
+        new { Title = "Готови", Requests = new List<PrintRequest>(),
+            Orders = Model.Orders.Where(item => item.Status == OrderStatus.Ready).ToList() }
+    };
+    var confirmed = Model.Orders.Where(item => item.Status == OrderStatus.Confirmed).ToList();
+    var doneRequests = Model.Requests.Where(item => item.Status is RequestStatus.Converted or RequestStatus.Rejected or RequestStatus.Cancelled).ToList();
+    var doneOrders = Model.Orders.Where(item => item.Status is OrderStatus.Completed or OrderStatus.Cancelled).ToList();
 }
-<ul>
-    @foreach (var item in Model.Orders)
+<div class="page-heading heading-actions">
+    <div><p class="record-number">Оператор</p><h1>Производствено табло</h1></div>
+    <a class="button" href="#workflow-archive">Архив ↓</a>
+</div>
+<form class="panel board-filters" asp-action="Index" method="get" role="search" aria-label="Филтри на таблото">
+    <div class="field"><label for="search">Заглавие или номер</label><input id="search" name="search" value="@Model.Search" type="search" /></div>
+    <div class="field">
+        <label for="material">Материал</label>
+        <select id="material" name="material">
+            <option value="">Всички</option>
+            @foreach (var item in Model.Materials)
+            {
+                <option value="@item.Id" selected="@(item.Id == Model.Material)">@item.Name</option>
+            }
+        </select>
+    </div>
+    <div class="field">
+        <label for="service">Услуга</label>
+        <select id="service" name="service">
+            <option value="">Всички</option>
+            @foreach (var item in Model.Services)
+            {
+                <option value="@item.Id" selected="@(item.Id == Model.Service)">@item.Name</option>
+            }
+        </select>
+    </div>
+    <div class="form-actions"><button class="button button-primary" type="submit">Филтрирай</button>
+        @if (Model.Search?.Length > 0 || Model.Material.HasValue || Model.Service.HasValue)
+        {
+            <a class="button" asp-action="Index">Изчисти</a>
+        }
+    </div>
+</form>
+<p class="result-count">Заявки (@Model.Requests.Count) · Поръчки (@Model.Orders.Count)</p>
+<div class="workflow-board">
+    @foreach (var lane in lanes)
     {
-        <li><a asp-action="OrderDetails" asp-route-id="@item.Id">Поръчка № @item.Id</a> — @item.Status</li>
+        <section class="board-lane">
+            <h2>@lane.Title <span class="count">@(lane.Requests.Count + lane.Orders.Count)</span></h2>
+            @if (lane.Requests.Count + lane.Orders.Count == 0)
+            {
+                <p class="lane-empty">Няма записи</p>
+            }
+            @foreach (var item in lane.Requests)
+            {
+                <partial name="_WorkflowCard" model="(item, (Order?)null)" />
+            }
+            @foreach (var item in lane.Orders)
+            {
+                <partial name="_WorkflowCard" model="(item.Quote.PrintRequest, (Order?)item)" />
+            }
+        </section>
     }
-</ul>
+</div>
+<section class="panel panel-spaced">
+    <h2>Потвърдени поръчки за започване <span class="count">@confirmed.Count</span></h2>
+    @if (confirmed.Count == 0)
+    {
+        <p>Няма поръчки за започване.</p>
+    }
+    else
+    {
+        <div class="card-grid confirmed-orders">
+            @foreach (var item in confirmed)
+            {
+                <partial name="_WorkflowCard" model="(item.Quote.PrintRequest, (Order?)item)" />
+            }
+        </div>
+    }
+</section>
+<details id="workflow-archive" class="panel board-archive" open="@(Model.Search?.Length > 0 || Model.Material.HasValue || Model.Service.HasValue)">
+    <summary>Архив <span class="count">@(doneRequests.Count + doneOrders.Count)</span></summary>
+    <p>Обработени заявки, приключени и отменени поръчки.</p>
+    @if (doneRequests.Count + doneOrders.Count == 0)
+    {
+        <p>Няма записи.</p>
+    }
+    else
+    {
+        <div class="card-grid">
+            @foreach (var item in doneRequests)
+            {
+                <partial name="_WorkflowCard" model="(item, (Order?)null)" />
+            }
+            @foreach (var item in doneOrders)
+            {
+                <partial name="_WorkflowCard" model="(item.Quote.PrintRequest, (Order?)item)" />
+            }
+        </div>
+    }
+</details>

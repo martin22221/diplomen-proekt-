@@ -1,27 +1,43 @@
-@model PrintingPlatform.Web.Models.Quote
+@using PrintingPlatform.Web.ViewModels
+@using PrintingPlatform.Web.ViewModels.Quotes
+@model QuoteDetailsViewModel
+@{
+    var quote = Model.Quote;
+    var request = quote.PrintRequest;
+}
 
-<h1>Оферта № @Model.Id</h1>
-<dl>
-    <dt>Заявка</dt><dd><a asp-controller="Requests" asp-action="Details" asp-route-id="@Model.PrintRequestId">@Model.PrintRequest.Title</a></dd>
-    <dt>Цена</dt><dd>@Model.TotalPrice.ToString("0.00") @Model.Currency</dd>
-    <dt>Срок за изработка</dt><dd>@Model.ProductionDays дни</dd>
-    <dt>Валидна до</dt><dd>@Model.ValidUntil.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</dd>
-    @if (!string.IsNullOrWhiteSpace(Model.Notes))
+<div class="page-heading">
+    <a class="back-link" asp-action="Index">← Моите оферти</a>
+    <p class="record-number">Оферта № @quote.Id</p>
+    <div class="heading-actions"><h1>@request.Title</h1><span class="status" data-status="@Model.State">@Model.State.Label()</span></div>
+</div>
+<section class="panel offer-sheet">
+    <dl class="offer-metrics">
+        <div><dt>Цена за изработка</dt><dd>@quote.TotalPrice.ToString("0.00") <span>@quote.Currency</span></dd></div>
+        <div><dt>Срок за изработка</dt><dd>@quote.ProductionDays <span>@(quote.ProductionDays == 1 ? "ден" : "дни")</span></dd></div>
+        <div><dt>Валидна до</dt><dd><time datetime="@quote.ValidUntil.ToString("O")">@quote.ValidUntil.UtcDateTime.ToString("dd.MM.yyyy") <span>@quote.ValidUntil.UtcDateTime.ToString("HH:mm") UTC</span></time></dd></div>
+    </dl>
+    @if (!string.IsNullOrWhiteSpace(quote.Notes))
     {
-        <dt>Бележки</dt><dd>@Model.Notes</dd>
+        <h2>Бележки на оператора</h2>
+        <p class="preserve-lines">@quote.Notes</p>
     }
-</dl>
-@if (ViewBag.OrderId is int orderId)
-{
-    <p><a asp-controller="Orders" asp-action="Details" asp-route-id="@orderId">Виж поръчката</a></p>
-}
-else if (ViewBag.CanAccept is true)
-{
-    <form asp-action="Accept" asp-route-id="@Model.Id" method="post">
-        <button type="submit">Приеми офертата</button>
-    </form>
-}
-else
-{
-    <p>Офертата вече не може да бъде приета.</p>
-}
+    <div class="form-actions">
+        @if (Model.OrderId is int orderId)
+        {
+            <a class="button button-primary" asp-controller="Orders" asp-action="Details" asp-route-id="@orderId">Виж поръчката →</a>
+        }
+        else if (Model.State == QuoteState.Valid)
+        {
+            <form asp-action="Accept" asp-route-id="@quote.Id" method="post">
+                <button class="button button-primary" type="submit">Приеми офертата</button>
+            </form>
+        }
+        else
+        {
+            <p class="notice notice-danger">Офертата вече не може да бъде приета.</p>
+        }
+        <a class="button" asp-controller="Requests" asp-action="Details" asp-route-id="@request.Id">Виж заявката № @request.Id</a>
+    </div>
+</section>
+<partial name="_RequestSummary" model="request" />
