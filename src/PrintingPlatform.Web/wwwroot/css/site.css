@@ -146,7 +146,11 @@ button { cursor: pointer; }
 .heading-actions, .record-meta { justify-content: space-between; }
 .heading-actions h1, .heading-actions > div { min-width: 0; }
 .back-link { justify-self: start; font-size: var(--small); font-weight: 680; margin-bottom: var(--unit-2); }
-.record-number, .scene-axis { font-family: var(--mono); letter-spacing: .01em; }
+.scene-axis { font-family: var(--mono); letter-spacing: .01em; }
+/* Моноширинните шрифтове рисуват „№“ като трудно четим знак, затова номерата са с основния шрифт. */
+.record-number { font-weight: 600; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+.button-danger { border-color: var(--danger-ink); color: var(--danger-ink); }
+.button-danger:hover { border-color: var(--danger-ink); background: var(--danger-bg); }
 .panel, .project-card, .auth-panel, .table-panel {
     min-width: 0;
     border: 1px solid var(--line);
@@ -159,6 +163,15 @@ button { cursor: pointer; }
 .empty-state { text-align: center; padding-block: var(--unit-7); }
 .empty-state p { margin: var(--unit-2) auto var(--unit-4); color: var(--muted); }
 .empty-state .model-glyph { margin: 0 auto var(--unit-5); color: var(--accent-text); }
+.empty-state .form-actions { justify-content: center; }
+/* Отстояние между обяснителния текст и бутоните в панел (напр. „Обработка на заявката“). */
+.panel p + .form-actions, .panel p + form { margin-top: var(--unit-4); }
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--unit-3); margin-top: var(--unit-5); }
+.pager-status { color: var(--muted); font-size: var(--small); font-weight: 600; }
+.status-page { display: grid; justify-items: center; gap: var(--unit-3); max-width: 44rem; margin: var(--unit-6) auto; }
+.status-page .model-glyph { margin-bottom: 0; }
+.status-page p { margin: 0 auto var(--unit-2); max-width: 34rem; }
+.status-code { color: var(--accent-text); font-size: var(--small); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .status {
     display: inline-flex;
     align-items: center;
@@ -299,6 +312,15 @@ button { cursor: pointer; }
 .project-card { display: flex; flex-direction: column; overflow: hidden; }
 .card-body { display: grid; justify-items: start; align-content: start; gap: var(--unit-3); padding: var(--unit-4); flex: 1; min-width: 0; }
 .card-body h2, .card-body h3, .record-row h2 { font-size: 1.17rem; }
+/* Много дълго заглавие се съкращава до 3 реда, за да не разтяга картата. Пълното е в детайлите. */
+.card-body h2, .card-body h3 {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    max-width: 100%;
+}
 .card-body p { color: var(--muted); }
 .card-body .record-meta, .card-body .facts { width: 100%; }
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--unit-3); }
@@ -316,9 +338,14 @@ button { cursor: pointer; }
 .offer-metrics dd { font-size: clamp(1.26rem, 3vw, 2.1rem); line-height: 1.25; font-weight: 750; }
 .offer-metrics dd span { color: var(--muted); font-size: var(--small); }
 .offer-sheet h2, .offer-sheet .form-actions { margin-top: var(--unit-5); }
+.offer-sheet .heading-actions h2 { margin-top: 0; }
+.offer-sheet .heading-actions + .offer-metrics { margin-top: var(--unit-5); }
+.offer-sheet h3 { margin-top: var(--unit-5); }
+.offer-sheet h3 + p { margin-top: var(--unit-2); }
 
 .field, .studio-form, .auth-panel form, .wizard-step { display: grid; gap: var(--unit-3); }
-.field, .auth-field { min-width: 0; display: grid; gap: var(--unit-1); }
+/* align-content: start пречи полето да се разтегне до височината на съседа си в .field-grid. */
+.field, .auth-field { min-width: 0; display: grid; gap: var(--unit-1); align-content: start; }
 .field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--unit-4); }
 .field label, .auth-field label, .auth-checkbox { font-weight: 650; }
 input:not([type="checkbox"], [type="hidden"]), select, textarea {
@@ -386,6 +413,8 @@ input::file-selector-button { padding: .35rem .55rem; margin-inline-end: var(--u
 .history-list { display: grid; list-style: none; padding: 0; gap: var(--unit-2); }
 .history-list li { display: flex; flex-wrap: wrap; gap: var(--unit-2) var(--unit-4); align-items: center; padding-block: var(--unit-2); border-bottom: 1px solid var(--line); }
 .history-list li:last-child { border-bottom: 0; }
+.history-actor, .history-note { color: var(--muted); font-size: var(--small); }
+.history-note { margin-top: var(--unit-3); }
 
 .board-filters { display: grid; grid-template-columns: 1.25fr 1fr 1fr auto; align-items: end; gap: var(--unit-3); }
 .result-count { margin-block: var(--unit-3); }

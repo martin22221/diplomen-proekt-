@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using PrintingPlatform.Web.Common;
 using PrintingPlatform.Web.Data;
+using PrintingPlatform.Web.Extensions;
 using PrintingPlatform.Web.Models;
 using PrintingPlatform.Web.Services;
 using PrintingPlatform.Web.ViewModels.Operator;
@@ -15,23 +16,16 @@ namespace PrintingPlatform.Web.Areas.Operator.Controllers;
 [Authorize(Roles = RoleNames.Operator)]
 public sealed class WorkflowController(PrintingRepository repository, PrintingWorkflow workflow) : Controller
 {
-    [HttpGet]
-    public async Task<IActionResult> Index(string? search, int? material, int? service)
-    {
-        var requests = await repository.RequestsAsync(includeCatalog: true);
-        var orders = await repository.OrdersAsync();
-        var query = search?.Trim();
-        bool Matches(PrintRequest request, int recordId) =>
-            (!material.HasValue || request.MaterialId == material) &&
-            (!service.HasValue || request.PrintServiceId == service) &&
-            (string.IsNullOrEmpty(query) || request.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
-             (int.TryParse(query.TrimStart('#', '№').Trim(), out var number) && number == recordId));
+    public const int ArchivePageSize = 12;
 
+    [HttpGet]
+    public async Task<IActionResult> Index(string? search, int? material, int? service, int page = 1)
+    {
+        var query = string.IsNullOrWhiteSpace(search) ? null : search.Trim();
         return View(new WorkflowDashboardViewModel(
-            requests.Where(request => Matches(request, request.Id)).ToList(),
-            orders.Where(order => Matches(order.Quote.PrintRequest, order.Id)).ToList(),
-            requests.Select(request => (Id: request.MaterialId, Name: request.Material.Name)).Distinct().OrderBy(item => item.Name).ToList(),
-            requests.Select(request => (Id: request.PrintServiceId, Name: request.PrintService.Name)).Distinct().OrderBy(item => item.Name).ToList(),
+            await repository.BoardAsync(new BoardFilter(query, material, service), page, ArchivePageSize),
+            await repository.RequestedMaterialsAsync(),
+            await repository.RequestedServicesAsync(),
             query, material, service));
     }
 
@@ -39,7 +33,28 @@ public sealed class WorkflowController(PrintingRepository repository, PrintingWo
     public async Task<IActionResult> RequestDetails(int id)
     {
         var request = await repository.FindRequestAsync(id);
-        return request is null ? NotFound() : View(RequestView(request, new QuoteForm()));
+        return request is null ? NotFound() : View(await RequestViewAsync(request, new QuoteForm()));
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> StartReview(int id) =>
+        RequestStatusResult(id, await workflow.StartReviewAsync(id), "Заявката е отбелязана като „В преглед“.");
+
+    [HttpPost]
+    public async Task<IActionResult> Reject(int id) =>
+        RequestStatusResult(id, await workflow.RejectAsync(id), "Заявката е отхвърлена.");
+
+    private IActionResult RequestStatusResult(int id, WorkflowResult result, string notice)
+    {
+        if (result.Outcome == WorkflowOutcome.Succeeded)
+        {
+            TempData["Notice"] = notice;
+            return RedirectToAction(nameof(RequestDetails), new { id });
+        }
+
+        return result.Outcome == WorkflowOutcome.NotFound
+            ? NotFound()
+            : this.ErrorPage(StatusCodes.Status409Conflict, result.Error);
     }
 
     [HttpPost]
@@ -72,7 +87,7 @@ public sealed class WorkflowController(PrintingRepository repository, PrintingWo
         }
 
         var request = await repository.FindRequestAsync(id);
-        return request is null ? NotFound() : View(nameof(RequestDetails), RequestView(request, form));
+        return request is null ? NotFound() : View(nameof(RequestDetails), await RequestViewAsync(request, form));
     }
 
     [HttpGet]
@@ -95,7 +110,7 @@ public sealed class WorkflowController(PrintingRepository repository, PrintingWo
 
         if (!ModelState.IsValid || !nextStatus.HasValue)
         {
-            return BadRequest("Изберете валиден статус.");
+            return this.ErrorPage(StatusCodes.Status400BadRequest, "Изберете валиден статус.");
         }
 
         var result = await workflow.ChangeStatusAsync(id, nextStatus.Value, operatorId);
@@ -107,10 +122,22 @@ public sealed class WorkflowController(PrintingRepository repository, PrintingWo
         {
             WorkflowOutcome.Succeeded => RedirectToAction(nameof(OrderDetails), new { id }),
             WorkflowOutcome.NotFound => NotFound(),
-            _ => Conflict(result.Error)
+            _ => this.ErrorPage(StatusCodes.Status409Conflict, result.Error)
         };
     }
 
-    private static OperatorRequestViewModel RequestView(PrintRequest request, QuoteForm form) =>
-        new() { Request = request, Offer = form, CanQuote = PrintingWorkflow.CanQuote(request) };
+    private async Task<OperatorRequestViewModel> RequestViewAsync(PrintRequest request, QuoteForm form)
+    {
+        var sentQuote = await repository.FindQuoteForRequestAsync(request.Id);
+        return new OperatorRequestViewModel
+        {
+            Request = request,
+            Offer = form,
+            CanQuote = PrintingWorkflow.CanQuote(request),
+            CanStartReview = PrintingWorkflow.CanStartReview(request),
+            CanReject = PrintingWorkflow.CanReject(request),
+            SentQuote = sentQuote,
+            OrderId = sentQuote is null ? null : await repository.FindOrderIdByQuoteAsync(sentQuote.Id)
+        };
+    }
 }

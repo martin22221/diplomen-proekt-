@@ -54,6 +54,22 @@ void main() {
 export const initialView = { yaw: -0.46, pitch: 0.53, distance: 3.35 };
 export const defaultTint = [1, 0.46, 0.16];
 
+// Обща за 3D прегледа и миниатюрите: превръща въведения цвят (име на български или #rrggbb) в RGB.
+const colorNames = new Map(Object.entries({
+    "черен": "#393638", "черно": "#393638", "бял": "#f1e9d8", "бяло": "#f1e9d8",
+    "сив": "#a59e94", "сиво": "#a59e94", "син": "#4c8ee8", "синьо": "#4c8ee8",
+    "червен": "#e54436", "червено": "#e54436", "зелен": "#43b978", "зелено": "#43b978",
+    "жълт": "#edc343", "жълто": "#edc343", "оранжев": "#ff792b", "оранжево": "#ff792b"
+}));
+
+export function colorTint(value) {
+    const normalized = value?.trim().toLowerCase();
+    const hex = colorNames.get(normalized) ?? normalized;
+    return /^#[0-9a-f]{6}$/.test(hex ?? "")
+        ? [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+        : defaultTint;
+}
+
 function createProgram(gl) {
     const program = gl.createProgram();
     try {

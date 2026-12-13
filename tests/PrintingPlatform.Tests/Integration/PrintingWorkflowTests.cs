@@ -225,7 +225,7 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         Assert.Contains($"<dd>{catalog.Material}</dd>", list);
         Assert.Contains($"<dd>{catalog.Service}</dd>", list);
         Assert.Contains($"<dd>{request.Quantity}</dd>", list);
-        Assert.Contains($"data-stl-thumbnail=\"/ModelFiles/Download/{Assert.Single(request.Files).Id}\"", list);
+        Assert.Contains($"data-stl-thumbnail=\"/ModelFiles/Download/{Assert.Single(request.Files).Id}\" data-stl-color=\"Blue\"", list);
         Assert.Contains(">Подадена</span>", list);
         Assert.Contains($"href=\"/Requests/Details/{request.Id}\"", list);
         Assert.DoesNotContain("Все още нямате заявки", list);
@@ -427,6 +427,187 @@ public sealed class PrintingWorkflowTests(WorkflowApplication app) : IClassFixtu
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         await AssertStatusAsync(admin, route, HttpStatusCode.BadRequest);
     }
+
+    [Fact]
+    public async Task OperatorCanReviewAndRejectAndCustomerCanCancelBeforeAcceptance()
+    {
+        var (owner, _) = await app.RegisterAsync();
+        using var customer = owner;
+        using var staff = await app.LoginAsync(RoleNames.Operator);
+
+        var rejected = await CreateRequestAsync(customer);
+        string operatorPath = $"/Operator/Workflow/RequestDetails/{rejected.Id}";
+        string token = await WorkflowApplication.GetTokenAsync(staff, operatorPath);
+        Assert.Contains("Започни преглед", await staff.GetStringAsync(operatorPath));
+        using (var review = await WorkflowApplication.PostAsync(staff, $"/Operator/Workflow/StartReview/{rejected.Id}", token))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, review.StatusCode);
+        }
+
+        Assert.Equal(RequestStatus.UnderReview, await RequestStatusAsync(rejected.Id));
+        using (var reject = await WorkflowApplication.PostAsync(staff, $"/Operator/Workflow/Reject/{rejected.Id}", token))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, reject.StatusCode);
+        }
+
+        Assert.Equal(RequestStatus.Rejected, await RequestStatusAsync(rejected.Id));
+        string customerDetails = WebUtility.HtmlDecode(await customer.GetStringAsync($"/Requests/Details/{rejected.Id}"));
+        Assert.Contains(">Отхвърлена</span>", customerDetails);
+        Assert.DoesNotContain("Отмени заявката", customerDetails);
+        string customerToken = await WorkflowApplication.GetTokenAsync(customer, "/Requests/Create");
+        using (var late = await WorkflowApplication.PostAsync(customer, $"/Requests/Cancel/{rejected.Id}", customerToken))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, late.StatusCode);
+            Assert.Contains("class=\"panel empty-state status-page\"", await late.Content.ReadAsStringAsync());
+        }
+
+        var cancelled = await CreateRequestAsync(customer);
+        var quote = await SendQuoteAsync(staff, cancelled.Id);
+        string detailsPath = $"/Requests/Details/{cancelled.Id}";
+        Assert.Contains("Отмени заявката", await customer.GetStringAsync(detailsPath));
+        using (var cancel = await WorkflowApplication.PostAsync(customer, $"/Requests/Cancel/{cancelled.Id}",
+                   await WorkflowApplication.GetTokenAsync(customer, detailsPath)))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, cancel.StatusCode);
+        }
+
+        string afterCancel = WebUtility.HtmlDecode(await customer.GetStringAsync(detailsPath));
+        Assert.Contains("Заявката е отменена.", afterCancel);
+        Assert.Contains(">Отменена</span>", afterCancel);
+        Assert.DoesNotContain("Отмени заявката", afterCancel);
+
+        Assert.Equal(RequestStatus.Cancelled, await RequestStatusAsync(cancelled.Id));
+        using var accept = await WorkflowApplication.PostAsync(customer, $"/Quotes/Accept/{quote.Id}", customerToken);
+        Assert.Equal(HttpStatusCode.Conflict, accept.StatusCode);
+        Assert.False(await app.QueryAsync(db => db.Orders.AnyAsync(item => item.QuoteId == quote.Id)));
+
+        using var stranger = await app.LoginAsync(RoleNames.Customer);
+        using var foreign = await WorkflowApplication.PostAsync(stranger, $"/Requests/Cancel/{cancelled.Id}",
+            await WorkflowApplication.GetTokenAsync(stranger, "/Requests/Create"));
+        Assert.Equal(HttpStatusCode.NotFound, foreign.StatusCode);
+    }
+
+    [Fact]
+    public async Task OperatorSeesSentOfferAndHistoryShowsWhoChangedTheStatus()
+    {
+        var (owner, _) = await app.RegisterAsync();
+        using var customer = owner;
+        using var staff = await app.LoginAsync(RoleNames.Operator);
+        var request = await CreateRequestAsync(customer);
+        Assert.Contains("data-stl-color=\"Blue\"", await customer.GetStringAsync($"/Requests/Details/{request.Id}"));
+
+        var quote = await SendQuoteAsync(staff, request.Id);
+        string operatorPath = $"/Operator/Workflow/RequestDetails/{request.Id}";
+        string operatorView = WebUtility.HtmlDecode(await staff.GetStringAsync(operatorPath));
+        Assert.Contains($"Изпратена оферта № {quote.Id}", operatorView);
+        Assert.DoesNotContain("Отхвърли заявката", operatorView);
+
+        string acceptToken = await WorkflowApplication.GetTokenAsync(customer, $"/Quotes/Details/{quote.Id}");
+        using (var accepted = await WorkflowApplication.PostAsync(customer, $"/Quotes/Accept/{quote.Id}", acceptToken))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, accepted.StatusCode);
+        }
+
+        var order = await ReadOrderAsync(quote.Id);
+        Assert.Contains($"/Operator/Workflow/OrderDetails/{order.Id}", await staff.GetStringAsync(operatorPath));
+        string orderPath = $"/Operator/Workflow/OrderDetails/{order.Id}";
+        string statusToken = await WorkflowApplication.GetTokenAsync(staff, orderPath);
+        using (var started = await WorkflowApplication.PostAsync(staff, $"/Operator/Workflow/ChangeStatus/{order.Id}",
+                   statusToken, ("nextStatus", "InProduction")))
+        {
+            Assert.Equal(HttpStatusCode.Redirect, started.StatusCode);
+        }
+
+        using var invalid = await WorkflowApplication.PostAsync(staff, $"/Operator/Workflow/ChangeStatus/{order.Id}",
+            statusToken, ("nextStatus", "Completed"));
+        Assert.Equal(HttpStatusCode.Conflict, invalid.StatusCode);
+        Assert.Contains("Преходът между тези статуси не е разрешен.",
+            WebUtility.HtmlDecode(await invalid.Content.ReadAsStringAsync()));
+
+        string customerOrder = WebUtility.HtmlDecode(await customer.GetStringAsync($"/Orders/Details/{order.Id}"));
+        Assert.Contains("от Вас", customerOrder);
+        Assert.Contains("от оператор", customerOrder);
+        Assert.DoesNotContain(DemoAccounts.Email(RoleNames.Operator), customerOrder);
+        Assert.Contains(DemoAccounts.Email(RoleNames.Operator), await staff.GetStringAsync(orderPath));
+    }
+
+    [Fact]
+    public async Task DuplicateQuoteIsReportedAsConflictOnEveryDatabase()
+    {
+        using var customer = await app.LoginAsync(RoleNames.Customer);
+        using var staff = await app.LoginAsync(RoleNames.Operator);
+        var request = await CreateRequestAsync(customer);
+        await SendQuoteAsync(staff, request.Id);
+
+        bool saved = await app.QueryAsync(async db =>
+        {
+            var repository = new PrintingPlatform.Web.Data.PrintingRepository(db);
+            repository.Add(new Quote
+            {
+                PrintRequestId = request.Id,
+                TotalPrice = 10,
+                ProductionDays = 1,
+                ValidUntil = DateTimeOffset.UtcNow.AddDays(1)
+            });
+            return await repository.TrySaveWorkflowAsync();
+        });
+
+        Assert.False(saved);
+        Assert.Equal(1, await app.QueryAsync(db => db.Quotes.CountAsync(item => item.PrintRequestId == request.Id)));
+    }
+
+    [Fact]
+    public async Task OperatorArchiveIsPagedWithStableOrderAndKeepsFilters()
+    {
+        var (owner, email) = await app.RegisterAsync();
+        owner.Dispose();
+        using var staff = await app.LoginAsync(RoleNames.Operator);
+        var (materialId, serviceId) = await ActiveCatalogAsync();
+        string prefix = $"archive-{Guid.NewGuid():N}";
+        var createdAt = DateTimeOffset.UtcNow;
+
+        // 13 архивирани заявки с еднаква дата: подредбата трябва да се реши по номера.
+        var ids = await app.QueryAsync(async db =>
+        {
+            string customerId = await db.Users.Where(user => user.Email == email).Select(user => user.Id).SingleAsync();
+            var requests = Enumerable.Range(1, 13).Select(index => new PrintRequest
+            {
+                CustomerId = customerId,
+                MaterialId = materialId,
+                PrintServiceId = serviceId,
+                Title = $"{prefix}-{index:00}",
+                Color = "Blue",
+                Status = RequestStatus.Cancelled,
+                CreatedAt = createdAt
+            }).ToList();
+            db.PrintRequests.AddRange(requests);
+            await db.SaveChangesAsync();
+            return requests.Select(request => request.Id).OrderByDescending(id => id).ToList();
+        });
+
+        string filter = $"/Operator/Workflow?search={prefix}&material={materialId}";
+        string first = WebUtility.HtmlDecode(await staff.GetStringAsync(filter));
+        Assert.Contains("Заявки (13) · Поръчки (0)", first);
+        Assert.Contains("Страница 1 от 2", first);
+        Assert.Equal(ids.Take(12), RequestLinks(first));
+        Assert.Contains($"href=\"/Operator/Workflow?search={prefix}&material={materialId}&page=2#workflow-archive\"", first);
+
+        string second = WebUtility.HtmlDecode(await staff.GetStringAsync(filter + "&page=2"));
+        Assert.Contains("Заявки (13) · Поръчки (0)", second);
+        Assert.Contains("Страница 2 от 2", second);
+        Assert.Equal(ids.Skip(12), RequestLinks(second));
+        Assert.Contains($"href=\"/Operator/Workflow?search={prefix}&material={materialId}&page=1#workflow-archive\"", second);
+
+        // Несъществуваща страница показва последната, а не празен архив.
+        Assert.Equal(ids.Skip(12), RequestLinks(WebUtility.HtmlDecode(await staff.GetStringAsync(filter + "&page=99"))));
+    }
+
+    private static List<int> RequestLinks(string html) =>
+        System.Text.RegularExpressions.Regex.Matches(html, "href=\"/Operator/Workflow/RequestDetails/(\\d+)\"")
+            .Select(match => int.Parse(match.Groups[1].Value)).ToList();
+
+    private Task<RequestStatus> RequestStatusAsync(int requestId) => app.QueryAsync(db => db.PrintRequests
+        .Where(item => item.Id == requestId).Select(item => item.Status).SingleAsync());
 
     private async Task<PrintRequest> CreateRequestAsync(HttpClient client)
     {

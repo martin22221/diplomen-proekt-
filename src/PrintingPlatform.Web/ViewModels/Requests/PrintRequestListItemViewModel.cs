@@ -16,5 +16,7 @@ public class PrintRequestListItemViewModel
 
     public int? FileId { get; set; }
 
+    public string Color { get; set; } = string.Empty;
+
     public RequestStatus Status { get; set; }
 }

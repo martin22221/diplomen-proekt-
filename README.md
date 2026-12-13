@@ -12,7 +12,7 @@ C#, .NET 10, ASP.NET Core MVC/Razor, Identity, EF Core, MS SQL Server, xUnit, Gi
 
 ## Предпоставки
 
-.NET 10 SDK, Git и SQL Server. На Windows може да използвате SQL Server Express LocalDB. Изпълнете командите от корена на проекта.
+.NET 10 SDK с ASP.NET Core runtime 10.0.16 или по-нов (по-старите 10.0.x съдържат известни уязвимости), Git и SQL Server. На Windows може да използвате SQL Server Express LocalDB. Изпълнете командите от корена на проекта.
 
 ```powershell
 dotnet --version

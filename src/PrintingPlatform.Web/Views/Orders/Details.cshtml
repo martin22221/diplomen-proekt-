@@ -8,6 +8,12 @@
     var history = order.History.OrderBy(item => item.ChangedAt).ThenBy(item => item.Id).ToList();
     var cancelled = order.Status == OrderStatus.Cancelled;
     OrderStatus[] stages = [OrderStatus.Confirmed, OrderStatus.InProduction, OrderStatus.Ready, OrderStatus.Completed];
+
+    // Операторът вижда имейла на човека, направил промяната. Клиентът вижда само „Вие“ или „Оператор“,
+    // за да не се показват имейлите на служителите.
+    string Actor(OrderStatusHistory entry) => operatorView
+        ? $"от {entry.ChangedBy?.Email ?? "неизвестен потребител"}"
+        : entry.ChangedById == request.CustomerId ? "от Вас" : "от оператор";
 }
 
 <div class="page-heading">
@@ -36,7 +42,7 @@
             Поръчката е отменена.
             @if (entry is not null)
             {
-                <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</time>
+                <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.StudioTime()</time>
             }
         </p>
     }
@@ -50,7 +56,7 @@
                 <strong>@stage.Label()</strong>
                 @if (entry is not null)
                 {
-                    <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</time>
+                    <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.StudioTime()</time>
                 }
             </li>
         }
@@ -86,8 +92,10 @@
             @foreach (var entry in history)
             {
                 <li><span class="status" data-status="@entry.Status">@entry.Status.Label()</span>
-                    <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.UtcDateTime.ToString("dd.MM.yyyy HH:mm") UTC</time></li>
+                    <time datetime="@entry.ChangedAt.ToString("O")">@entry.ChangedAt.StudioTime()</time>
+                    <span class="history-actor">@Actor(entry)</span></li>
             }
         </ol>
+        <p class="history-note">Часовете са в българско време.</p>
     }
 </section>

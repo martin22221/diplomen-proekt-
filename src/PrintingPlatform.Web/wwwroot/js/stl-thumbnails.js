@@ -1,5 +1,5 @@
 import { fetchStl } from "./stl-model.js";
-import { createStlRenderer, defaultTint, initialView } from "./stl-renderer.js";
+import { colorTint, createStlRenderer, initialView } from "./stl-renderer.js";
 
 const cards = [...document.querySelectorAll("[data-stl-thumbnail]")].filter(card => card.dataset.stlThumbnail);
 if (cards.length) {
@@ -21,11 +21,13 @@ if (cards.length) {
         canvas = undefined;
     }
 
-    async function snapshot(source) {
-        if (cache.has(source)) {
-            const image = cache.get(source);
-            cache.delete(source);
-            cache.set(source, image);
+    async function snapshot(source, color) {
+        // Един и същ файл с различен цвят дава различна миниатюра, затова цветът е част от ключа.
+        const key = `${source}|${color ?? ""}`;
+        if (cache.has(key)) {
+            const image = cache.get(key);
+            cache.delete(key);
+            cache.set(key, image);
             return image;
         }
         if (noGraphics) throw new Error("WebGL unavailable");
@@ -46,9 +48,9 @@ if (cards.length) {
         if (stopped) return;
         try {
             renderer.load(positions);
-            renderer.draw(initialView, defaultTint);
+            renderer.draw(initialView, colorTint(color));
             const image = canvas.toDataURL("image/png");
-            cache.set(source, image);
+            cache.set(key, image);
             if (cache.size > maxSnapshots) cache.delete(cache.keys().next().value);
             return image;
         } finally {
@@ -66,7 +68,7 @@ if (cards.length) {
             const status = card.querySelector("[data-thumb-status]");
             status.textContent = "Зареждане…";
             try {
-                const picture = await snapshot(card.dataset.stlThumbnail);
+                const picture = await snapshot(card.dataset.stlThumbnail, card.dataset.stlColor);
                 if (stopped) break;
                 const image = card.querySelector("img");
                 image.src = picture;

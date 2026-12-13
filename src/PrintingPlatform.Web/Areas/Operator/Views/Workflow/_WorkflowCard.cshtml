@@ -8,13 +8,13 @@
     var label = order?.Status.Label() ?? request.Status.Label();
 }
 <article class="project-card">
-    <partial name="/Views/Shared/_ModelThumbnail.cshtml" model="new ThumbnailModel(fileId)" />
+    <partial name="/Views/Shared/_ModelThumbnail.cshtml" model="new ThumbnailModel(fileId, request.Color)" />
     <div class="card-body">
         <div class="record-meta">
             <span class="record-number">@(order is null ? "Заявка" : "Поръчка") № @(order?.Id ?? request.Id)</span>
             <span class="status" data-status="@status">@label</span>
         </div>
-        <h3>@request.Title</h3>
+        <h3 title="@request.Title">@request.Title</h3>
         <dl class="facts">
             <div><dt>Материал</dt><dd>@request.Material.Name</dd></div>
             <div><dt>Услуга</dt><dd>@request.PrintService.Name</dd></div>

@@ -1,11 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using PrintingPlatform.Web.Data;
 using PrintingPlatform.Web.Models;
 
 namespace PrintingPlatform.Web.ViewModels.Operator;
 
 public sealed record WorkflowDashboardViewModel(
-    IReadOnlyList<PrintRequest> Requests,
-    IReadOnlyList<Order> Orders,
+    BoardPage Board,
     IReadOnlyList<(int Id, string Name)> Materials,
     IReadOnlyList<(int Id, string Name)> Services,
     string? Search,
@@ -17,6 +17,12 @@ public sealed class OperatorRequestViewModel
     public PrintRequest Request { get; init; } = null!;
     public QuoteForm Offer { get; init; } = new();
     public bool CanQuote { get; init; }
+    public bool CanStartReview { get; init; }
+    public bool CanReject { get; init; }
+
+    // Изпратената оферта, за да може операторът да види какво е предложил.
+    public Quote? SentQuote { get; init; }
+    public int? OrderId { get; init; }
 }
 
 public sealed class QuoteForm

@@ -101,6 +101,45 @@ public sealed class PrintingWorkflow(PrintingRepository repository, IOrderWorkfl
     public static bool CanQuote(PrintRequest request) =>
         request.Status is RequestStatus.Submitted or RequestStatus.UnderReview;
 
+    // Операторът отбелязва, че е започнал да преглежда новата заявка.
+    public static bool CanStartReview(PrintRequest request) => request.Status == RequestStatus.Submitted;
+
+    // Операторът отхвърля заявка, която още не е офертирана.
+    public static bool CanReject(PrintRequest request) => CanQuote(request);
+
+    // Клиентът може да отмени заявката, докато не е приел офертата. След това вече има поръчка.
+    public static bool CanCancel(PrintRequest request) =>
+        request.Status is RequestStatus.Submitted or RequestStatus.UnderReview or RequestStatus.Quoted;
+
+    public Task<WorkflowResult> StartReviewAsync(int requestId) =>
+        ChangeRequestStatusAsync(requestId, null, CanStartReview, RequestStatus.UnderReview);
+
+    public Task<WorkflowResult> RejectAsync(int requestId) =>
+        ChangeRequestStatusAsync(requestId, null, CanReject, RequestStatus.Rejected);
+
+    public Task<WorkflowResult> CancelAsync(int requestId, string customerId) =>
+        ChangeRequestStatusAsync(requestId, customerId, CanCancel, RequestStatus.Cancelled);
+
+    private async Task<WorkflowResult> ChangeRequestStatusAsync(int requestId, string? customerId,
+        Func<PrintRequest, bool> isAllowed, RequestStatus nextStatus)
+    {
+        var request = await repository.FindRequestAsync(requestId, customerId);
+        if (request is null)
+        {
+            return WorkflowResult.Missing();
+        }
+
+        if (!isAllowed(request))
+        {
+            return WorkflowResult.Conflict("Заявката вече е обработена и статусът ѝ не може да бъде променен.");
+        }
+
+        request.Status = nextStatus;
+        return await repository.TrySaveWorkflowAsync()
+            ? WorkflowResult.Success(request.Id)
+            : WorkflowResult.Conflict("Заявката е променена. Отворете я отново.");
+    }
+
     public bool CanAcceptQuote(Quote quote, DateTimeOffset? asOf = null) =>
         rules.CanAcceptQuote(quote, asOf ?? clock.GetUtcNow());
 

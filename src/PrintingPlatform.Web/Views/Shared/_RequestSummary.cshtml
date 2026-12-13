@@ -10,7 +10,7 @@
         @foreach (var file in Model.Files.OrderBy(file => file.Id))
         {
             var source = Url.Action("Download", "ModelFiles", new { area = "", id = file.Id });
-            <partial name="_ModelPreview" model='new PreviewModel($"file-{file.Id}", "STL модел", source, DownloadName: file.OriginalName)' />
+            <partial name="_ModelPreview" model='new PreviewModel($"file-{file.Id}", "STL модел", source, DownloadName: file.OriginalName, Color: Model.Color)' />
         }
     </div>
     <section class="panel project-info">

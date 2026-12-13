@@ -1,3 +1,4 @@
+@using PrintingPlatform.Web.Services
 @model PrintingPlatform.Web.Models.PrintRequest
 
 <div class="page-heading">
@@ -5,4 +6,18 @@
     <p class="record-number">Заявка № @Model.Id</p>
     <h1>@Model.Title</h1>
 </div>
+@if (TempData["Notice"] is string notice)
+{
+    <p class="notice" role="status">@notice</p>
+}
 <partial name="_RequestSummary" model="Model" />
+@if (PrintingWorkflow.CanCancel(Model))
+{
+    <section class="panel panel-spaced">
+        <h2>Отмяна на заявката</h2>
+        <p>Можете да отмените заявката, докато не сте приели офертата. Отменената заявка не може да бъде възстановена.</p>
+        <form asp-action="Cancel" asp-route-id="@Model.Id" method="post">
+            <button class="button button-danger" type="submit">Отмени заявката</button>
+        </form>
+    </section>
+}

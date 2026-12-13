@@ -66,7 +66,7 @@ public class QuotesController(PrintingRepository repository, PrintingWorkflow wo
         {
             WorkflowOutcome.Succeeded => RedirectToAction("Details", "Orders", new { id = result.Id }),
             WorkflowOutcome.NotFound => NotFound(),
-            _ => Conflict(result.Error)
+            _ => this.ErrorPage(StatusCodes.Status409Conflict, result.Error)
         };
     }
 }

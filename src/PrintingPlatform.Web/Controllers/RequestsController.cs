@@ -26,6 +26,7 @@ public class RequestsController(PrintingRepository repository, PrintingWorkflow 
             ServiceName = item.PrintService.Name,
             Quantity = item.Quantity,
             FileId = item.Files.OrderBy(file => file.Id).FirstOrDefault()?.Id,
+            Color = item.Color,
             Status = item.Status
         }).ToList());
     }
@@ -35,6 +36,21 @@ public class RequestsController(PrintingRepository repository, PrintingWorkflow 
     {
         var request = await repository.FindRequestAsync(id, CustomerId);
         return request is null ? NotFound() : View(request);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> Cancel(int id)
+    {
+        var result = await workflow.CancelAsync(id, CustomerId);
+        if (result.Outcome == WorkflowOutcome.Succeeded)
+        {
+            TempData["Notice"] = "Заявката е отменена.";
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        return result.Outcome == WorkflowOutcome.NotFound
+            ? NotFound()
+            : this.ErrorPage(StatusCodes.Status409Conflict, result.Error);
     }
 
     [HttpGet]

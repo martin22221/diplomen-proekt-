@@ -1,24 +1,10 @@
 import { fetchStl } from "./stl-model.js";
-import { createStlRenderer, defaultTint, initialView } from "./stl-renderer.js";
+import { colorTint as tint, createStlRenderer, initialView } from "./stl-renderer.js";
 import "./stl-thumbnails.js";
 
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const demoView = { yaw: 0.28, pitch: 1.0, distance: 2.45 };
 const unavailable = "Интерактивният преглед изисква WebGL 2.";
-const colorNames = new Map(Object.entries({
-    "черен": "#393638", "черно": "#393638", "бял": "#f1e9d8", "бяло": "#f1e9d8",
-    "сив": "#a59e94", "сиво": "#a59e94", "син": "#4c8ee8", "синьо": "#4c8ee8",
-    "червен": "#e54436", "червено": "#e54436", "зелен": "#43b978", "зелено": "#43b978",
-    "жълт": "#edc343", "жълто": "#edc343", "оранжев": "#ff792b", "оранжево": "#ff792b"
-}));
-
-function tint(value) {
-    const normalized = value?.trim().toLowerCase();
-    const hex = colorNames.get(normalized) ?? normalized;
-    return /^#[0-9a-f]{6}$/.test(hex ?? "")
-        ? [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
-        : defaultTint;
-}
 
 function bindPreview(preview) {
     const canvas = preview.querySelector("canvas");

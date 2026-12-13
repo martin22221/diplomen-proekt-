@@ -19,13 +19,13 @@ else
         @foreach (var item in Model)
         {
             <li class="project-card">
-                <partial name="_ModelThumbnail" model="new ThumbnailModel(item.FileId)" />
+                <partial name="_ModelThumbnail" model="new ThumbnailModel(item.FileId, item.Color)" />
                 <div class="card-body">
                     <div class="record-meta">
                         <span class="record-number">Заявка № @item.Id</span>
                         <span class="status" data-status="@item.Status">@item.Status.Label()</span>
                     </div>
-                    <h2>@item.Title</h2>
+                    <h2 title="@item.Title">@item.Title</h2>
                     <dl class="facts">
                         <div><dt>Материал</dt><dd>@item.MaterialName</dd></div>
                         <div><dt>Услуга</dt><dd>@item.ServiceName</dd></div>

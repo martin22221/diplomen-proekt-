@@ -15,7 +15,7 @@
     <dl class="offer-metrics">
         <div><dt>Цена за изработка</dt><dd>@quote.TotalPrice.ToString("0.00") <span>@quote.Currency</span></dd></div>
         <div><dt>Срок за изработка</dt><dd>@quote.ProductionDays <span>@(quote.ProductionDays == 1 ? "ден" : "дни")</span></dd></div>
-        <div><dt>Валидна до</dt><dd><time datetime="@quote.ValidUntil.ToString("O")">@quote.ValidUntil.UtcDateTime.ToString("dd.MM.yyyy") <span>@quote.ValidUntil.UtcDateTime.ToString("HH:mm") UTC</span></time></dd></div>
+        <div><dt>Валидна до</dt><dd><time datetime="@quote.ValidUntil.ToString("O")">@quote.ValidUntil.StudioTime("dd.MM.yyyy") <span>@quote.ValidUntil.StudioTime("HH:mm") ч.</span></time></dd></div>
     </dl>
     @if (!string.IsNullOrWhiteSpace(quote.Notes))
     {

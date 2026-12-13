@@ -1,3 +1,4 @@
+@using PrintingPlatform.Web.ViewModels
 @model PrintingPlatform.Web.ViewModels.Operator.OperatorRequestViewModel
 
 <div class="page-heading">
@@ -10,6 +11,49 @@
     <p class="notice" role="status">@notice</p>
 }
 <partial name="/Views/Shared/_RequestSummary.cshtml" model="Model.Request" />
+@if (Model.CanStartReview || Model.CanReject)
+{
+    <section class="panel panel-spaced">
+        <h2>Обработка на заявката</h2>
+        <p>Отбележете, че преглеждате заявката, или я отхвърлете, ако не може да бъде изработена.</p>
+        <div class="form-actions">
+            @if (Model.CanStartReview)
+            {
+                <form asp-action="StartReview" asp-route-id="@Model.Request.Id" method="post">
+                    <button class="button" type="submit">Започни преглед</button>
+                </form>
+            }
+            @if (Model.CanReject)
+            {
+                <form asp-action="Reject" asp-route-id="@Model.Request.Id" method="post">
+                    <button class="button button-danger" type="submit">Отхвърли заявката</button>
+                </form>
+            }
+        </div>
+    </section>
+}
+@if (Model.SentQuote is { } sent)
+{
+    <section class="panel offer-sheet">
+        <div class="heading-actions">
+            <h2>Изпратена оферта № @sent.Id</h2>
+            @if (Model.OrderId is int orderId)
+            {
+                <a class="button button-primary" asp-action="OrderDetails" asp-route-id="@orderId">Виж поръчка № @orderId →</a>
+            }
+        </div>
+        <dl class="offer-metrics">
+            <div><dt>Цена за изработка</dt><dd>@sent.TotalPrice.ToString("0.00") <span>@sent.Currency</span></dd></div>
+            <div><dt>Срок за изработка</dt><dd>@sent.ProductionDays <span>@(sent.ProductionDays == 1 ? "ден" : "дни")</span></dd></div>
+            <div><dt>Валидна до</dt><dd><time datetime="@sent.ValidUntil.ToString("O")">@sent.ValidUntil.StudioTime("dd.MM.yyyy") <span>@sent.ValidUntil.StudioTime("HH:mm") ч.</span></time></dd></div>
+        </dl>
+        @if (!string.IsNullOrWhiteSpace(sent.Notes))
+        {
+            <h3>Бележки към клиента</h3>
+            <p class="preserve-lines">@sent.Notes</p>
+        }
+    </section>
+}
 <div asp-validation-summary="All" role="alert"></div>
 @if (Model.CanQuote)
 {

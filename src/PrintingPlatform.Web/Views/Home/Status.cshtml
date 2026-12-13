@@ -1,18 +1,22 @@
 @model int
-
-<h1>Грешка @Model</h1>
-
-@if (Model == 404)
-{
-    <p>Страницата не е намерена.</p>
-}
-else if (Model == 403)
-{
-    <p>Нямате достъп до този ресурс.</p>
-}
-else
-{
-    <p>Заявката не може да бъде изпълнена.</p>
+@{
+    var (title, text) = Model switch
+    {
+        404 => ("Страницата не е намерена", "Адресът не съществува или записът не е достъпен за вашия профил."),
+        403 => ("Нямате достъп до този ресурс", "Тази страница е достъпна само за потребители с друга роля."),
+        409 => ("Действието не може да бъде изпълнено", "Записът вече е променен."),
+        400 => ("Невалидна заявка", "Изпратените данни не са валидни."),
+        _ => ("Заявката не може да бъде изпълнена", "Опитайте отново по-късно.")
+    };
+    var message = ViewData["Message"] as string;
 }
 
-<a asp-area="" asp-controller="Home" asp-action="Index">Начална страница</a>
+<section class="panel empty-state status-page">
+    <span class="model-glyph" aria-hidden="true"></span>
+    <span class="status-code">Грешка @Model</span>
+    <h1>@title</h1>
+    <p>@(string.IsNullOrWhiteSpace(message) ? text : message)</p>
+    <div class="form-actions">
+        <a class="button button-primary" asp-area="" asp-controller="Home" asp-action="Index">Начална страница</a>
+    </div>
+</section>
