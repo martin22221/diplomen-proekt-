@@ -309,7 +309,9 @@ button { cursor: pointer; }
 
 .card-grid, .record-list { list-style: none; padding: 0; display: grid; gap: var(--unit-4); }
 .card-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr)); }
-.project-card { display: flex; flex-direction: column; overflow: hidden; }
+.project-card { display: flex; flex-direction: column; overflow: hidden; transition: border-color var(--speed), box-shadow var(--speed); }
+/* Картата се откроява, когато бутонът „Виж детайли“ в нея е посочен или на фокус. */
+.project-card:has(.button:hover, .button:focus-visible) { border-color: var(--accent-text); box-shadow: 0 .6rem 1.6rem rgb(40 31 21 / 9%); }
 .card-body { display: grid; justify-items: start; align-content: start; gap: var(--unit-3); padding: var(--unit-4); flex: 1; min-width: 0; }
 .card-body h2, .card-body h3, .record-row h2 { font-size: 1.17rem; }
 /* Много дълго заглавие се съкращава до 3 реда, за да не разтяга картата. Пълното е в детайлите. */
@@ -437,6 +439,8 @@ thead th { background: var(--accent-soft); }
 thead th:first-child { width: 44%; border-start-start-radius: var(--panel-radius); }
 thead th:last-child { border-start-end-radius: var(--panel-radius); }
 tbody tr:last-child > * { border-bottom: 0; }
+tbody tr { transition: background-color var(--speed); }
+tbody tr:hover { background: var(--page); }
 
 @media (width < 64rem) {
     .site-header-inner { flex-wrap: wrap; }
